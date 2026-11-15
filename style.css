@@ -1083,3 +1083,281 @@ img { max-width: 100%; display: block; }
         font-size: var(--font-footnote);
     }
 }
+
+/* ============================================
+   动画增强 — 更自然的弹性与层次
+   ============================================ */
+
+/* 更有弹性的缓动曲线 */
+:root {
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-smooth: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---------- Hero 入场动画 ---------- */
+.hero-avatar {
+    animation: avatar-pop 700ms var(--ease-spring) both;
+    background-size: 200% 200%;
+    animation: avatar-pop 700ms var(--ease-spring) both,
+               gradient-flow 8s ease-in-out infinite;
+}
+
+@keyframes avatar-pop {
+    0% {
+        opacity: 0;
+        transform: scale(0.4) rotate(-12deg);
+    }
+    60% {
+        transform: scale(1.08) rotate(3deg);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) rotate(0);
+    }
+}
+
+@keyframes gradient-flow {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+.hero-name {
+    animation: rise-in 600ms var(--ease-out-expo) 100ms both;
+}
+
+.hero-title {
+    animation: rise-in 600ms var(--ease-out-expo) 180ms both;
+}
+
+.hero-tagline {
+    animation: rise-in 600ms var(--ease-out-expo) 260ms both;
+}
+
+.hero-actions {
+    animation: rise-in 600ms var(--ease-out-expo) 340ms both;
+}
+
+@keyframes rise-in {
+    0% {
+        opacity: 0;
+        transform: translateY(18px);
+        filter: blur(4px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0);
+    }
+}
+
+/* ---------- 卡片 hover 上浮 ---------- */
+.card,
+.skill-category {
+    transition: transform 0.35s var(--ease-out-expo),
+                box-shadow 0.35s var(--ease-out-expo);
+}
+
+@media (hover: hover) {
+    .card:hover,
+    .skill-category:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-card-hover);
+    }
+}
+
+/* ---------- 标签弹性反馈 ---------- */
+.tag {
+    transition: transform 0.2s var(--ease-spring),
+                background-color 0.2s ease;
+}
+
+.tag:active {
+    transform: scale(0.9);
+}
+
+@media (hover: hover) {
+    .tag:hover {
+        transform: translateY(-2px);
+    }
+}
+
+/* ---------- 导航链接下划线动画 ---------- */
+.nav-link {
+    position: relative;
+}
+
+.nav-link::after {
+    content: "";
+    position: absolute;
+    bottom: 6px;
+    left: 4px;
+    right: 4px;
+    height: 2px;
+    background: var(--accent);
+    border-radius: 2px;
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 0.25s var(--ease-spring);
+}
+
+.nav-link:hover::after,
+.nav-link.active::after {
+    transform: scaleX(1);
+}
+
+/* ---------- 主题按钮旋转 ---------- */
+.theme-toggle {
+    transition: transform 0.4s var(--ease-spring),
+                background-color 0.2s ease;
+}
+
+.theme-toggle:active {
+    transform: rotate(180deg) scale(0.92);
+}
+
+/* ---------- 按钮更细腻的按压 ---------- */
+.btn {
+    transition: transform 0.2s var(--ease-spring),
+                background-color 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+.btn:active {
+    transform: scale(0.96);
+}
+
+.btn-primary {
+    box-shadow: 0 4px 14px rgba(0, 122, 255, 0.25);
+}
+
+.btn-primary:active {
+    box-shadow: 0 2px 8px rgba(0, 122, 255, 0.2);
+}
+
+/* ---------- 滚动进入错落延迟 ---------- */
+.fade-in {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 500ms var(--ease-out-expo),
+                transform 500ms var(--ease-out-expo);
+}
+
+.fade-in.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ---------- 工作经历列表项依次进入 ---------- */
+.timeline-item.fade-in:nth-child(2) {
+    transition-delay: 80ms;
+}
+
+/* ---------- 技能标签依次淡入 ---------- */
+.skill-category.visible .tag {
+    animation: tag-pop 400ms var(--ease-spring) both;
+}
+
+.skill-category.visible .tag:nth-child(1) { animation-delay: 0ms; }
+.skill-category.visible .tag:nth-child(2) { animation-delay: 40ms; }
+.skill-category.visible .tag:nth-child(3) { animation-delay: 80ms; }
+.skill-category.visible .tag:nth-child(4) { animation-delay: 120ms; }
+.skill-category.visible .tag:nth-child(5) { animation-delay: 160ms; }
+.skill-category.visible .tag:nth-child(6) { animation-delay: 200ms; }
+.skill-category.visible .tag:nth-child(7) { animation-delay: 240ms; }
+
+@keyframes tag-pop {
+    0% {
+        opacity: 0;
+        transform: scale(0.6) translateY(8px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+/* ---------- 证书列表项依次进入 ---------- */
+.cert-item {
+    transition: opacity 0.4s var(--ease-out-expo),
+                transform 0.4s var(--ease-out-expo);
+}
+
+/* ---------- 返回顶部按钮弹性 ---------- */
+.back-to-top {
+    transition: opacity 0.35s var(--ease-out-expo),
+                transform 0.35s var(--ease-spring),
+                background-color 0.2s ease;
+}
+
+.back-to-top.visible {
+    animation: btt-bounce 500ms var(--ease-spring);
+}
+
+@keyframes btt-bounce {
+    0% { transform: translateY(20px) scale(0.7); }
+    60% { transform: translateY(-3px) scale(1.05); }
+    100% { transform: translateY(0) scale(1); }
+}
+
+/* ---------- Toast 更有弹性 ---------- */
+.toast.show {
+    animation: toast-spring 400ms var(--ease-spring);
+}
+
+@keyframes toast-spring {
+    0% { transform: translateX(-50%) translateY(30px) scale(0.8); }
+    60% { transform: translateX(-50%) translateY(-4px) scale(1.03); }
+    100% { transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+/* ---------- Lightbox 弹性打开 ---------- */
+.lightbox.open .lightbox-img {
+    animation: lightbox-zoom 350ms var(--ease-spring) both;
+}
+
+@keyframes lightbox-zoom {
+    0% {
+        opacity: 0;
+        transform: scale(0.85);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* ---------- 减少动画偏好 ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .hero-avatar,
+    .hero-name,
+    .hero-title,
+    .hero-tagline,
+    .hero-actions,
+    .skill-category.visible .tag,
+    .back-to-top.visible,
+    .toast.show,
+    .lightbox.open .lightbox-img {
+        animation: none !important;
+    }
+    .hero-avatar {
+        background-size: cover;
+    }
+    .fade-in {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* ---------- 深色模式微调 ---------- */
+@media (prefers-color-scheme: dark) {
+    .btn-primary {
+        box-shadow: 0 4px 14px rgba(10, 132, 255, 0.3);
+    }
+    @media (hover: hover) {
+        .card:hover,
+        .skill-category:hover {
+            transform: translateY(-4px);
+        }
+    }
+}

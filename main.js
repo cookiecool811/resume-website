@@ -133,7 +133,7 @@
     }
 
     /* ==========================================
-       ⑤ 滚动淡入动画
+       ⑤ 滚动淡入动画（错落延迟）
        ========================================== */
     var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -143,16 +143,28 @@
     });
 
     if (!reduceMotion && "IntersectionObserver" in window) {
+        // 记录每个 section 内的索引，用于 stagger
+        var sectionIndex = {};
+        fadeEls.forEach(function (el) {
+            var parent = el.closest(".section") || el.parentElement;
+            var key = parent.id || parent.className;
+            if (!sectionIndex[key]) sectionIndex[key] = 0;
+            el.dataset.stagger = sectionIndex[key];
+            sectionIndex[key] += 1;
+        });
+
         var observer = new IntersectionObserver(
             function (entries) {
                 entries.forEach(function (entry) {
                     if (entry.isIntersecting) {
+                        var stagger = parseInt(entry.target.dataset.stagger || "0", 10);
+                        entry.target.style.transitionDelay = (stagger * 90) + "ms";
                         entry.target.classList.add("visible");
                         observer.unobserve(entry.target);
                     }
                 });
             },
-            { threshold: 0.08, rootMargin: "0px 0px -30px 0px" }
+            { threshold: 0.06, rootMargin: "0px 0px -20px 0px" }
         );
         fadeEls.forEach(function (el) {
             observer.observe(el);
