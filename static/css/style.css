@@ -41,6 +41,11 @@
     -webkit-tap-highlight-color: transparent;
 }
 
+/* 保证 hidden 属性始终生效，避免元素自身 display 覆盖 UA 默认隐藏 */
+[hidden] {
+    display: none !important;
+}
+
 html {
     -webkit-text-size-adjust: 100%;
 }
