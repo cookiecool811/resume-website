@@ -1,8 +1,12 @@
-/* ===== 云词词典 — 前端逻辑 ===== */
+/* ============================================================
+   云词 · 前端逻辑
+   查询、渲染、TTS 发音、历史记录、收藏（localStorage）
+   ============================================================ */
 
-// ---------- 本地存储 ----------
-const HISTORY_KEY = "yunci_history";
-const FAVORITE_KEY = "yunci_favorites";
+// ---------- 本地存储键 ----------
+const HISTORY_KEY = "yunci_history_v1";
+const FAVORITE_KEY = "yunci_favorite_v1";
+const MAX_HISTORY = 20;
 
 function loadList(key) {
     try {
@@ -16,37 +20,33 @@ function saveList(key, list) {
     localStorage.setItem(key, JSON.stringify(list));
 }
 
-let history = loadList(HISTORY_KEY);
-let favorites = loadList(FAVORITE_KEY);
+let historyWords = loadList(HISTORY_KEY);
+let favoriteWords = loadList(FAVORITE_KEY);
 let currentWord = "";
 
-// ---------- DOM ----------
+// ---------- DOM 引用 ----------
 const searchForm = document.getElementById("searchForm");
 const searchInput = document.getElementById("searchInput");
-const clearInputBtn = document.getElementById("clearInput");
-const welcome = document.getElementById("welcome");
-const loading = document.getElementById("loading");
-const result = document.getElementById("result");
-const errorBox = document.getElementById("errorBox");
-const errorText = document.getElementById("errorText");
-const wordText = document.getElementById("wordText");
-const favBtn = document.getElementById("favBtn");
-const phoneticRow = document.getElementById("phoneticRow");
-const translationText = document.getElementById("translationText");
-const meaningList = document.getElementById("meaningList");
-const exampleList = document.getElementById("exampleList");
-const exampleBlock = document.getElementById("exampleBlock");
-const meaningBlock = document.getElementById("meaningBlock");
-const translationBlock = document.getElementById("translationBlock");
-const historyList = document.getElementById("historyList");
-const favoriteList = document.getElementById("favoriteList");
-const sidebar = document.getElementById("sidebar");
-const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+const clearInput = document.getElementById("clearInput");
 
-// ---------- 发音 ----------
+const homeView = document.getElementById("homeView");
+const loadingView = document.getElementById("loadingView");
+const resultView = document.getElementById("resultView");
+const errorView = document.getElementById("errorView");
+const errorText = document.getElementById("errorText");
+
+// ---------- 视图切换 ----------
+function show(view) {
+    homeView.hidden = view !== "home";
+    loadingView.hidden = view !== "loading";
+    resultView.hidden = view !== "result";
+    errorView.hidden = view !== "error";
+    window.scrollTo({ top: 0 });
+}
+
+// ---------- TTS 发音 ----------
 function speak(text, btn) {
     if (!("speechSynthesis" in window)) {
-        alert("当前浏览器不支持语音朗读");
         return;
     }
     speechSynthesis.cancel();
@@ -54,24 +54,16 @@ function speak(text, btn) {
     utter.lang = "en-US";
     utter.rate = 0.92;
     if (btn) {
-        btn.classList.add("playing");
-        utter.onend = () => btn.classList.remove("playing");
-        utter.onerror = () => btn.classList.remove("playing");
+        btn.classList.add("speaking");
+        utter.onend = () => btn.classList.remove("speaking");
+        utter.onerror = () => btn.classList.remove("speaking");
     }
     speechSynthesis.speak(utter);
 }
 
-// ---------- 视图切换 ----------
-function showView(name) {
-    welcome.hidden = name !== "welcome";
-    loading.hidden = name !== "loading";
-    result.hidden = name !== "result";
-    errorBox.hidden = name !== "error";
-}
-
 // ---------- 查询 ----------
 async function lookup(word) {
-    word = word.trim();
+    word = (word || "").trim();
     if (!word) {
         searchInput.focus();
         return;
@@ -79,204 +71,205 @@ async function lookup(word) {
 
     currentWord = word;
     searchInput.value = word;
-    showView("loading");
+    clearInput.classList.add("show");
+    show("loading");
 
     try {
         const resp = await fetch("/api/lookup?q=" + encodeURIComponent(word));
-        const data = await resp.json();
+        const json = await resp.json();
 
-        if (!data.ok) {
-            showError(data.error || "查询失败");
+        if (!json.ok) {
+            showError(json.error || "查询失败，请稍后重试");
             return;
         }
 
-        const hasDict = data.dict && data.dict.meanings && data.dict.meanings.length;
-        const hasTrans = data.translation && data.translation.length;
-
-        if (!hasDict && !hasTrans) {
-            showError("没有查到这个词，检查一下拼写试试");
-            return;
-        }
-
-        renderResult(data);
+        renderResult(json.data);
         addHistory(word);
-        showView("result");
+        show("result");
     } catch (e) {
-        showError("网络出了点问题，稍后再试");
+        showError("网络出了点问题，请检查网络后重试");
     }
 }
 
 function showError(msg) {
     errorText.textContent = msg;
-    showView("error");
+    show("error");
 }
 
 // ---------- 渲染结果 ----------
-function renderResult(data) {
-    wordText.textContent = data.word;
+function renderResult(d) {
+    // 单词
+    document.getElementById("wordName").textContent = d.word;
 
     // 收藏状态
-    const isFav = favorites.includes(data.word.toLowerCase());
+    const favBtn = document.getElementById("favBtn");
+    const isFav = favoriteWords.includes(d.word.toLowerCase());
     favBtn.classList.toggle("active", isFav);
-    favBtn.querySelector(".fav-star").textContent = isFav ? "★" : "☆";
 
-    // 音标
-    phoneticRow.innerHTML = "";
-    const phonetics = data.dict ? data.dict.phonetics : [];
-    if (data.dict && data.dict.phonetic) {
-        phonetics.unshift({ text: data.dict.phonetic, audio: "" });
-    }
-    // 去重
-    const seen = new Set();
-    const uniquePhon = phonetics.filter(p => {
-        if (seen.has(p.text)) return false;
-        seen.add(p.text);
-        return true;
+    // 等级标签
+    const levelTags = document.getElementById("levelTags");
+    levelTags.innerHTML = "";
+    (d.level || []).forEach(lv => {
+        const tag = document.createElement("span");
+        tag.className = "level-tag";
+        tag.textContent = lv;
+        levelTags.appendChild(tag);
     });
 
-    if (uniquePhon.length) {
-        uniquePhon.slice(0, 2).forEach((p, i) => {
-            const item = document.createElement("div");
-            item.className = "phonetic-item";
-            const region = i === 0 ? "英" : "美";
-            item.innerHTML =
-                '<span class="region">' + region + '</span>' +
-                '<span>' + p.text + '</span>' +
-                '<button class="speak-btn" title="朗读">🔊</button>';
-            item.querySelector(".speak-btn").addEventListener("click", function () {
-                speak(data.word, this);
-            });
-            phoneticRow.appendChild(item);
-        });
-    } else {
+    // 音标 + 发音
+    const phoneticList = document.getElementById("phoneticList");
+    phoneticList.innerHTML = "";
+    const phonetics = d.phonetics && d.phonetics.length ? d.phonetics : [{ region: "", text: "" }];
+    phonetics.slice(0, 2).forEach(p => {
         const item = document.createElement("div");
-        item.className = "phonetic-item";
-        item.innerHTML = '<button class="speak-btn" title="朗读">🔊 朗读</button>';
+        item.className = "phonetic";
+        item.innerHTML =
+            (p.region ? '<span class="region">' + p.region + '</span>' : "") +
+            '<span>' + (p.text || "") + '</span>' +
+            '<button class="speak-btn" aria-label="朗读">🔊</button>';
         item.querySelector(".speak-btn").addEventListener("click", function () {
-            speak(data.word, this);
+            speak(d.word, this);
         });
-        phoneticRow.appendChild(item);
-    }
+        phoneticList.appendChild(item);
+    });
 
-    // 中文翻译
-    if (data.translation) {
-        translationBlock.style.display = "";
-        translationText.textContent = data.translation;
-    } else {
-        translationBlock.style.display = "none";
-    }
+    // 中文释义
+    document.getElementById("translation").textContent = d.translation || "暂无中文释义";
 
     // 英文释义
+    const meaningList = document.getElementById("meaningList");
     meaningList.innerHTML = "";
-    const examples = [];
-    if (data.dict && data.dict.meanings.length) {
-        meaningBlock.style.display = "";
-        data.dict.meanings.forEach(m => {
-            const group = document.createElement("div");
-            group.className = "meaning-group";
-            let html = '<span class="pos-tag">' + m.partOfSpeech + '</span>';
-            m.definitions.forEach(d => {
-                html += '<div class="def-item">' + d.definition + '</div>';
-                if (d.example) examples.push(d.example);
-            });
-            group.innerHTML = html;
-            meaningList.appendChild(group);
+    (d.meanings || []).forEach(m => {
+        const group = document.createElement("div");
+        group.className = "meaning-group";
+        let html = '<span class="pos-badge">' + (m.posCn || m.pos) + " " + m.pos + '</span>';
+        (m.definitions || []).forEach(def => {
+            html += '<div class="def-line">' + def + '</div>';
         });
-    } else {
-        meaningBlock.style.display = "none";
-    }
+        group.innerHTML = html;
+        meaningList.appendChild(group);
+    });
 
     // 例句
+    const exampleList = document.getElementById("exampleList");
     exampleList.innerHTML = "";
-    if (examples.length) {
-        exampleBlock.style.display = "";
-        examples.slice(0, 5).forEach(ex => {
+    (d.examples || []).forEach(ex => {
+        const item = document.createElement("div");
+        item.className = "example";
+        item.innerHTML =
+            '<div class="example-en">' + ex.en +
+            '<button class="ex-speak" aria-label="朗读例句">🔊</button></div>' +
+            '<div class="example-zh">' + (ex.zh || "") + '</div>';
+        item.querySelector(".ex-speak").addEventListener("click", function () {
+            speak(ex.en);
+        });
+        exampleList.appendChild(item);
+    });
+
+    // 近反义词（点击可跳转查询）
+    const nymRows = document.getElementById("nymRows");
+    nymRows.innerHTML = "";
+    const hasNym = (d.synonyms && d.synonyms.length) || (d.antonyms && d.antonyms.length);
+    if (hasNym) {
+        if (d.synonyms && d.synonyms.length) {
+            nymRows.appendChild(buildNymRow("近义词", d.synonyms, "syn"));
+        }
+        if (d.antonyms && d.antonyms.length) {
+            nymRows.appendChild(buildNymRow("反义词", d.antonyms, "ant"));
+        }
+    } else {
+        nymRows.innerHTML = '<p style="color:var(--ink-3);font-size:14px">暂无近反义词</p>';
+    }
+
+    // 词形变化
+    const formGrid = document.getElementById("formGrid");
+    formGrid.innerHTML = "";
+    const formLabels = {
+        plural: "复数", past: "过去式", pastParticiple: "过去分词",
+        presentParticiple: "现在分词", thirdPerson: "第三人称单数",
+        comparative: "比较级", superlative: "最高级"
+    };
+    const formEntries = Object.entries(d.forms || {}).filter(([, v]) => v);
+    if (formEntries.length) {
+        formEntries.forEach(([k, v]) => {
             const item = document.createElement("div");
-            item.className = "example-item";
+            item.className = "form-item";
             item.innerHTML =
-                '<div class="example-en">' + ex +
-                '<button class="speak-mini" title="朗读例句">🔊</button></div>';
-            item.querySelector(".speak-mini").addEventListener("click", function () {
-                speak(ex, this);
-            });
-            exampleList.appendChild(item);
+                '<div class="form-label">' + (formLabels[k] || k) + '</div>' +
+                '<div class="form-value">' + v + '</div>';
+            formGrid.appendChild(item);
         });
     } else {
-        exampleBlock.style.display = "none";
+        formGrid.innerHTML = '<p style="color:var(--ink-3);font-size:14px">暂无词形变化</p>';
     }
+}
+
+function buildNymRow(label, words, cls) {
+    const row = document.createElement("div");
+    row.className = "nym-row";
+    let html = '<div class="nym-label">' + label + '</div><div class="nym-chips">';
+    words.forEach(w => {
+        html += '<button class="nym-chip ' + cls + '">' + w + '</button>';
+    });
+    html += "</div>";
+    row.innerHTML = html;
+    row.querySelectorAll(".nym-chip").forEach(chip => {
+        chip.addEventListener("click", () => lookup(chip.textContent));
+    });
+    return row;
 }
 
 // ---------- 历史记录 ----------
 function addHistory(word) {
     const w = word.toLowerCase();
-    history = history.filter(h => h !== w);
-    history.unshift(w);
-    if (history.length > 50) history = history.slice(0, 50);
-    saveList(HISTORY_KEY, history);
-    renderSideLists();
-}
-
-function removeHistory(word) {
-    history = history.filter(h => h !== word);
-    saveList(HISTORY_KEY, history);
-    renderSideLists();
+    historyWords = historyWords.filter(h => h !== w);
+    historyWords.unshift(w);
+    if (historyWords.length > MAX_HISTORY) {
+        historyWords = historyWords.slice(0, MAX_HISTORY);
+    }
+    saveList(HISTORY_KEY, historyWords);
+    renderHomeChips();
 }
 
 // ---------- 收藏 ----------
 function toggleFavorite(word) {
     const w = word.toLowerCase();
-    if (favorites.includes(w)) {
-        favorites = favorites.filter(f => f !== w);
-    } else {
-        favorites.unshift(w);
-    }
-    saveList(FAVORITE_KEY, favorites);
-    const isFav = favorites.includes(w);
-    favBtn.classList.toggle("active", isFav);
-    favBtn.querySelector(".fav-star").textContent = isFav ? "★" : "☆";
-    renderSideLists();
-}
-
-function removeFavorite(word) {
-    favorites = favorites.filter(f => f !== word);
-    saveList(FAVORITE_KEY, favorites);
-    if (currentWord.toLowerCase() === word) {
+    const favBtn = document.getElementById("favBtn");
+    if (favoriteWords.includes(w)) {
+        favoriteWords = favoriteWords.filter(f => f !== w);
         favBtn.classList.remove("active");
-        favBtn.querySelector(".fav-star").textContent = "☆";
+    } else {
+        favoriteWords.unshift(w);
+        favBtn.classList.add("active");
+        favBtn.classList.add("pop");
+        setTimeout(() => favBtn.classList.remove("pop"), 450);
     }
-    renderSideLists();
+    saveList(FAVORITE_KEY, favoriteWords);
+    renderHomeChips();
 }
 
-// ---------- 渲染侧边栏 ----------
-function renderSideLists() {
-    renderList(historyList, history, "还没有查询记录", removeHistory);
-    renderList(favoriteList, favorites, "生词本还是空的", removeFavorite);
+// ---------- 首页 chip 渲染 ----------
+function renderHomeChips() {
+    fillChipContainer("historyChips", historyWords, "还没有查询记录");
+    fillChipContainer("favoriteChips", favoriteWords, "还没有收藏单词");
 }
 
-function renderList(container, list, emptyText, delFn) {
+function fillChipContainer(containerId, words, emptyText) {
+    const container = document.getElementById(containerId);
     container.innerHTML = "";
-    if (!list.length) {
-        const empty = document.createElement("div");
-        empty.className = "side-empty";
-        empty.textContent = emptyText;
-        container.appendChild(empty);
+    if (!words.length) {
+        const tip = document.createElement("span");
+        tip.className = "chip empty-tip";
+        tip.textContent = emptyText;
+        container.appendChild(tip);
         return;
     }
-    list.forEach(word => {
-        const item = document.createElement("div");
-        item.className = "side-item";
-        item.innerHTML =
-            '<span class="item-word">' + word + '</span>' +
-            '<span class="item-del">✕</span>';
-        item.querySelector(".item-word").addEventListener("click", () => {
-            lookup(word);
-            if (window.innerWidth <= 820) sidebar.classList.remove("open");
-        });
-        item.querySelector(".item-del").addEventListener("click", e => {
-            e.stopPropagation();
-            delFn(word);
-        });
-        container.appendChild(item);
+    words.forEach(w => {
+        const chip = document.createElement("button");
+        chip.className = "chip";
+        chip.textContent = w;
+        chip.addEventListener("click", () => lookup(w));
+        container.appendChild(chip);
     });
 }
 
@@ -286,50 +279,41 @@ searchForm.addEventListener("submit", e => {
     lookup(searchInput.value);
 });
 
-clearInputBtn.addEventListener("click", () => {
+searchInput.addEventListener("input", () => {
+    clearInput.classList.toggle("show", searchInput.value.length > 0);
+});
+
+clearInput.addEventListener("click", () => {
     searchInput.value = "";
-    clearInputBtn.classList.remove("show");
+    clearInput.classList.remove("show");
     searchInput.focus();
 });
 
-searchInput.addEventListener("input", () => {
-    clearInputBtn.classList.toggle("show", searchInput.value.length > 0);
+document.getElementById("favBtn").addEventListener("click", () => {
+    if (currentWord) {
+        toggleFavorite(currentWord);
+    }
 });
 
-favBtn.addEventListener("click", () => {
-    if (currentWord) toggleFavorite(currentWord);
+document.getElementById("backBtn").addEventListener("click", () => {
+    show("home");
 });
 
-// 侧边栏 tab
-document.querySelectorAll(".side-tab").forEach(tab => {
-    tab.addEventListener("click", () => {
-        document.querySelectorAll(".side-tab").forEach(t => t.classList.remove("active"));
-        document.querySelectorAll(".side-panel").forEach(p => p.classList.remove("active"));
-        tab.classList.add("active");
-        document.getElementById("panel" +
-            tab.dataset.tab.charAt(0).toUpperCase() + tab.dataset.tab.slice(1)
-        ).classList.add("active");
-    });
+document.getElementById("retryBtn").addEventListener("click", () => {
+    lookup(currentWord);
 });
 
-// 清空历史
 document.getElementById("clearHistory").addEventListener("click", () => {
-    if (!history.length) return;
-    history = [];
-    saveList(HISTORY_KEY, history);
-    renderSideLists();
-});
-
-// 移动端菜单
-mobileMenuBtn.addEventListener("click", () => {
-    sidebar.classList.toggle("open");
+    if (!historyWords.length) return;
+    historyWords = [];
+    saveList(HISTORY_KEY, historyWords);
+    renderHomeChips();
 });
 
 // 热门词
-document.querySelectorAll(".hot-word").forEach(btn => {
-    btn.addEventListener("click", () => lookup(btn.dataset.word));
+document.querySelectorAll(".chip.hot").forEach(chip => {
+    chip.addEventListener("click", () => lookup(chip.dataset.word));
 });
 
-// 初始化
-renderSideLists();
-searchInput.focus();
+// ---------- 初始化 ----------
+renderHomeChips();
