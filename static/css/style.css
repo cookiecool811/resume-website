@@ -1,5 +1,6 @@
 /* ============================================================
    云词 · iOS 风格英语词典（移动端优先）
+   数据源：本地 ECDICT + 智谱 GLM 智能补充
    ============================================================ */
 
 :root {
@@ -7,9 +8,12 @@
     --blue: #007AFF;
     --blue-press: #0066D6;
     --blue-soft: #E8F1FF;
+    --green: #34C759;
+    --green-soft: #E4F8EA;
     --purple: #AF52DE;
     --purple-soft: #F5E9FC;
     --orange: #FF9500;
+    --orange-soft: #FFF1DC;
     --red: #FF3B30;
     --gray: #8E8E93;
     --gray-5: #E5E5EA;
@@ -373,36 +377,29 @@ button {
 }
 
 /* 音标行 */
-.phonetic-list {
+.phonetic-row {
     display: flex;
-    flex-wrap: wrap;
-    gap: 18px;
+    align-items: center;
+    gap: 12px;
     margin-top: 12px;
 }
 
-.phonetic {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 16px;
+.phonetic-text {
+    font-size: 17px;
     color: var(--ink-2);
-}
-
-.phonetic .region {
-    font-size: 13px;
-    color: var(--ink-3);
+    word-break: break-word;
 }
 
 .speak-btn {
-    width: 34px;
-    height: 34px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
     background: var(--blue-soft);
     color: var(--blue);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 15px;
+    flex-shrink: 0;
     transition: background 0.2s ease, transform 0.15s ease;
 }
 
@@ -418,6 +415,40 @@ button {
     0% { box-shadow: 0 0 0 0 rgba(0, 122, 255, 0.4); }
     70% { box-shadow: 0 0 0 9px rgba(0, 122, 255, 0); }
     100% { box-shadow: 0 0 0 0 rgba(0, 122, 255, 0); }
+}
+
+/* 考试标签 */
+.exam-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 16px;
+}
+
+.exam-tag {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--green);
+    background: var(--green-soft);
+    padding: 4px 11px;
+    border-radius: 8px;
+}
+
+/* 权威标记 */
+.authority-marks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.authority-pill {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+    background: var(--gray-6);
+    padding: 4px 11px;
+    border-radius: 8px;
 }
 
 /* 信息卡片通用 */
@@ -442,71 +473,67 @@ button {
     background: var(--blue);
 }
 
-/* 基础释义：词性 + 定义 */
-.pos-badge {
-    display: inline-block;
+/* 释义条目：词性 + 正文 */
+.meaning-entry {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 5px 0;
+}
+
+.entry-pos {
+    flex-shrink: 0;
     font-size: 12px;
     font-weight: 700;
     color: var(--blue);
     background: var(--blue-soft);
-    padding: 2px 10px;
+    padding: 2px 9px;
     border-radius: 7px;
-    margin: 4px 0 7px;
-}
-
-.def-line {
-    position: relative;
-    padding: 4px 0 4px 15px;
-    font-size: 15px;
-    color: var(--ink-2);
-}
-
-.def-line::before {
-    content: "";
-    position: absolute;
-    left: 2px;
-    top: 12px;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--blue);
-}
-
-/* 基础例句 */
-.example {
-    background: var(--gray-6);
-    border-radius: 13px;
-    padding: 13px 14px;
-    margin-bottom: 10px;
-}
-
-.example:last-child {
-    margin-bottom: 0;
-}
-
-.example-en {
-    font-size: 15px;
-    color: var(--ink);
-    margin-bottom: 5px;
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-}
-
-.example-en .ex-speak {
-    flex-shrink: 0;
-    color: var(--gray);
-    font-size: 13px;
     margin-top: 2px;
 }
 
-.example-en .ex-speak:hover {
-    color: var(--blue);
+.entry-text {
+    font-size: 15px;
+    color: var(--ink-2);
+    word-break: break-word;
+    min-width: 0;
 }
 
-.example-zh {
-    font-size: 14px;
+/* 英文释义条目：弱化词性标 */
+#definitionList .entry-pos {
+    color: var(--purple);
+    background: var(--purple-soft);
+}
+
+#definitionList .entry-text {
+    color: var(--ink-2);
+}
+
+/* 词形变化网格 */
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.form-item {
+    background: var(--gray-6);
+    border-radius: 12px;
+    padding: 10px 13px;
+    min-width: 0;
+}
+
+.form-label {
+    font-size: 12px;
     color: var(--ink-3);
+    margin-bottom: 2px;
+}
+
+.form-value {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+    word-break: break-word;
 }
 
 /* ============================================================
@@ -603,7 +630,7 @@ button {
 }
 
 .extra-card.open .collapse-body {
-    max-height: 2000px;
+    max-height: 3000px;
 }
 
 .collapse-inner {
@@ -705,7 +732,7 @@ button {
 .memory-tip {
     font-size: 13px;
     color: var(--orange);
-    background: rgba(255, 149, 0, 0.1);
+    background: var(--orange-soft);
     border-radius: 9px;
     padding: 8px 11px;
 }
@@ -771,6 +798,10 @@ button {
     .word-name {
         font-size: 36px;
     }
+
+    .form-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
 }
 
 /* ============ 减弱动效 ============ */
@@ -791,6 +822,6 @@ button {
     border-radius: 4px;
 }
 
-::-webkit-scrollbar-thumb {
+::-webkit-scrollbar-track {
     background: transparent;
 }

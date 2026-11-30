@@ -41,7 +41,7 @@
     <section class="home" id="homeView">
         <div class="hero">
             <h1 class="hero-title">查单词，就这么简单</h1>
-            <p class="hero-sub">本地词典快速查，AI 智能补充帮你学透</p>
+            <p class="hero-sub">本地 ECDICT 词典快速查，AI 智能补充帮你学透</p>
         </div>
 
         <!-- 最近查询 -->
@@ -92,7 +92,7 @@
             返回
         </button>
 
-        <!-- 单词主信息卡片（本地数据） -->
+        <!-- 单词主信息卡片（本地 ECDICT） -->
         <div class="card word-card">
             <div class="word-top">
                 <h1 class="word-name" id="wordName"></h1>
@@ -103,19 +103,40 @@
                     </svg>
                 </button>
             </div>
-            <div class="phonetic-list" id="phoneticList"></div>
+
+            <!-- 音标 + 发音 -->
+            <div class="phonetic-row">
+                <span class="phonetic-text" id="phoneticText"></span>
+                <button class="speak-btn" id="speakBtn" aria-label="朗读">
+                    <svg viewBox="0 0 24 24" width="18" height="18">
+                        <path fill="currentColor" d="M3 10v4h4l5 5V5L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 考试标签 -->
+            <div class="exam-tags" id="examTags"></div>
+
+            <!-- 权威标记：柯林斯星级 / 牛津3000 -->
+            <div class="authority-marks" id="authorityMarks"></div>
         </div>
 
-        <!-- 基础中文释义（本地数据） -->
+        <!-- 中文释义（本地 ECDICT） -->
         <div class="card info-card">
             <h3 class="card-title"><span class="title-mark"></span>中文释义</h3>
-            <div id="baseMeaningList"></div>
+            <div id="translationList"></div>
         </div>
 
-        <!-- 基础例句（本地数据） -->
-        <div class="card info-card">
-            <h3 class="card-title"><span class="title-mark"></span>例句</h3>
-            <div id="baseExampleList"></div>
+        <!-- 英文释义（本地 ECDICT，无内容时整卡隐藏） -->
+        <div class="card info-card" id="definitionCard">
+            <h3 class="card-title"><span class="title-mark"></span>英文释义</h3>
+            <div id="definitionList"></div>
+        </div>
+
+        <!-- 词形变化（本地 ECDICT，无内容时整卡隐藏） -->
+        <div class="card info-card" id="exchangeCard">
+            <h3 class="card-title"><span class="title-mark"></span>词形变化</h3>
+            <div class="form-grid" id="exchangeGrid"></div>
         </div>
 
         <!-- AI 智能补充（拓展，异步加载） -->

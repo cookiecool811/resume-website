@@ -1,0 +1,7 @@
+# ECDICT 源数据（含 64MB CSV、50MB 压缩包，本地保留用于重建，不入库）
+ECDICT-master/
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo

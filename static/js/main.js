@@ -1,6 +1,6 @@
 /* ============================================================
    云词 · 前端逻辑
-   基础查词（本地数据库）立即渲染，AI 拓展异步加载、失败降级
+   基础查词（本地 ECDICT）立即渲染，智谱 GLM 拓展异步加载、失败降级
    ============================================================ */
 
 // ---------- 本地存储 ----------
@@ -76,7 +76,7 @@ async function lookup(word) {
     clearInput.classList.add("show");
     show("loading");
 
-    // 1. 基础查词（本地数据库，主流程）
+    // 1. 基础查词（本地 ECDICT，主流程）
     let base;
     try {
         const resp = await fetch("/api/word/" + encodeURIComponent(word));
@@ -96,7 +96,7 @@ async function lookup(word) {
     addHistory(base.word);
     show("result");
 
-    // 3. 异步加载 AI 拓展（不阻塞，失败不影响基础结果）
+    // 3. 异步加载 GLM 拓展（不阻塞，失败不影响基础结果）
     loadExtra(base.word);
 }
 
@@ -106,63 +106,98 @@ function showError(msg) {
 }
 
 // ============================================================
-// 基础内容渲染（本地数据）
+// 基础内容渲染（本地 ECDICT）
 // ============================================================
 function renderBase(d) {
+    // 单词
     document.getElementById("wordName").textContent = d.word;
 
     // 收藏状态
     const favBtn = document.getElementById("favBtn");
     favBtn.classList.toggle("active", favoriteWords.includes(d.word.toLowerCase()));
 
-    // 音标 + 发音
-    const phoneticList = document.getElementById("phoneticList");
-    phoneticList.innerHTML = "";
-    (d.phonetics || []).forEach(p => {
-        const item = document.createElement("div");
-        item.className = "phonetic";
-        item.innerHTML =
-            '<span class="region">' + p.region + '</span>' +
-            '<span>' + (p.text || "") + '</span>' +
-            '<button class="speak-btn" aria-label="朗读">🔊</button>';
-        item.querySelector(".speak-btn").addEventListener("click", function () {
-            speak(d.word, this);
+    // 音标（单个，无音标时留空）
+    document.getElementById("phoneticText").textContent = d.phonetic
+        ? "/" + d.phonetic.replace(/^\/|\/$/g, "") + "/"
+        : "";
+
+    // 发音按钮
+    const speakBtn = document.getElementById("speakBtn");
+    speakBtn.onclick = () => speak(d.word, speakBtn);
+
+    // 考试标签
+    const examTags = document.getElementById("examTags");
+    examTags.innerHTML = "";
+    (d.tags || []).forEach(name => {
+        const tag = document.createElement("span");
+        tag.className = "exam-tag";
+        tag.textContent = name;
+        examTags.appendChild(tag);
+    });
+
+    // 权威标记：柯林斯星级 / 牛津3000
+    const marks = document.getElementById("authorityMarks");
+    marks.innerHTML = "";
+    if (d.collins) {
+        const pill = document.createElement("span");
+        pill.className = "authority-pill";
+        pill.textContent = "柯林斯 " + "★".repeat(d.collins);
+        marks.appendChild(pill);
+    }
+    if (d.oxford) {
+        const pill = document.createElement("span");
+        pill.className = "authority-pill";
+        pill.textContent = "牛津3000";
+        marks.appendChild(pill);
+    }
+
+    // 中文释义
+    fillEntries("translationList", d.translation);
+
+    // 英文释义：无内容则隐藏整卡
+    const definitionCard = document.getElementById("definitionCard");
+    if (d.definition && d.definition.length) {
+        definitionCard.hidden = false;
+        fillEntries("definitionList", d.definition);
+    } else {
+        definitionCard.hidden = true;
+    }
+
+    // 词形变化：无内容则隐藏整卡
+    const exchangeCard = document.getElementById("exchangeCard");
+    const grid = document.getElementById("exchangeGrid");
+    grid.innerHTML = "";
+    if (d.exchange && d.exchange.length) {
+        exchangeCard.hidden = false;
+        d.exchange.forEach(item => {
+            const cell = document.createElement("div");
+            cell.className = "form-item";
+            cell.innerHTML =
+                '<div class="form-label">' + item.label + "</div>" +
+                '<div class="form-value">' + item.value + "</div>";
+            grid.appendChild(cell);
         });
-        phoneticList.appendChild(item);
-    });
+    } else {
+        exchangeCard.hidden = true;
+    }
+}
 
-    // 中文释义（按词性分组）
-    const meaningList = document.getElementById("baseMeaningList");
-    meaningList.innerHTML = "";
-    (d.meanings || []).forEach(m => {
-        const badge = document.createElement("div");
-        badge.className = "pos-badge";
-        badge.textContent = m.pos + " " + m.posCn;
-        meaningList.appendChild(badge);
-
-        const line = document.createElement("div");
-        line.className = "def-line";
-        line.textContent = m.definitionCn;
-        meaningList.appendChild(line);
-    });
-
-    // 基础例句
-    const exampleList = document.getElementById("baseExampleList");
-    exampleList.innerHTML = "";
-    (d.examples || []).forEach(ex => {
+// 填充释义条目（词性 + 正文）
+function fillEntries(containerId, entries) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = "";
+    entries.forEach(entry => {
         const item = document.createElement("div");
-        item.className = "example";
+        item.className = "meaning-entry";
         item.innerHTML =
-            '<div class="example-en">' + ex.en +
-            '<button class="ex-speak" aria-label="朗读例句">🔊</button></div>' +
-            '<div class="example-zh">' + (ex.zh || "") + '</div>';
-        item.querySelector(".ex-speak").addEventListener("click", () => speak(ex.en));
-        exampleList.appendChild(item);
+            (entry.pos ? '<span class="entry-pos">' + entry.pos + "</span>" : "") +
+            '<span class="entry-text">' + entry.text + "</span>";
+        container.appendChild(item);
     });
 }
 
 // ============================================================
-// AI 拓展异步加载
+// GLM 拓展异步加载
 // ============================================================
 async function loadExtra(word) {
     const skeleton = document.getElementById("extraSkeleton");
