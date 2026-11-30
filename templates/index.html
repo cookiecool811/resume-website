@@ -41,7 +41,7 @@
     <section class="home" id="homeView">
         <div class="hero">
             <h1 class="hero-title">查单词，就这么简单</h1>
-            <p class="hero-sub">音标 · 发音 · 释义 · 例句 · 近反义词，一次看全</p>
+            <p class="hero-sub">本地词典快速查，AI 智能补充帮你学透</p>
         </div>
 
         <!-- 最近查询 -->
@@ -50,7 +50,7 @@
                 <h2>最近查询</h2>
                 <button class="group-action" id="clearHistory">清空</button>
             </div>
-            <div class="card" id="historyCard">
+            <div class="card">
                 <div class="chip-list" id="historyChips"></div>
             </div>
         </div>
@@ -58,7 +58,7 @@
         <!-- 我的收藏 -->
         <div class="group">
             <div class="group-head"><h2>我的收藏</h2></div>
-            <div class="card" id="favoriteCard">
+            <div class="card">
                 <div class="chip-list" id="favoriteChips"></div>
             </div>
         </div>
@@ -68,19 +68,19 @@
             <div class="group-head"><h2>试试这些</h2></div>
             <div class="card">
                 <div class="chip-list">
-                    <button class="chip hot" data-word="serendipity">serendipity</button>
-                    <button class="chip hot" data-word="resilient">resilient</button>
-                    <button class="chip hot" data-word="ubiquitous">ubiquitous</button>
+                    <button class="chip hot" data-word="affect">affect</button>
+                    <button class="chip hot" data-word="effect">effect</button>
+                    <button class="chip hot" data-word="adapt">adapt</button>
                     <button class="chip hot" data-word="look forward to">look forward to</button>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- 加载中 -->
+    <!-- 加载中（基础查词） -->
     <section class="state-view" id="loadingView" hidden>
         <div class="ios-spinner"></div>
-        <p class="state-text">正在查询…</p>
+        <p class="state-text">正在查词…</p>
     </section>
 
     <!-- 查询结果 -->
@@ -92,7 +92,7 @@
             返回
         </button>
 
-        <!-- 单词主信息卡片 -->
+        <!-- 单词主信息卡片（本地数据） -->
         <div class="card word-card">
             <div class="word-top">
                 <h1 class="word-name" id="wordName"></h1>
@@ -103,40 +103,90 @@
                     </svg>
                 </button>
             </div>
-
-            <div class="level-tags" id="levelTags"></div>
-
             <div class="phonetic-list" id="phoneticList"></div>
         </div>
 
-        <!-- 中文释义 -->
-        <div class="card info-card" id="transCard">
+        <!-- 基础中文释义（本地数据） -->
+        <div class="card info-card">
             <h3 class="card-title"><span class="title-mark"></span>中文释义</h3>
-            <p class="translation" id="translation"></p>
+            <div id="baseMeaningList"></div>
         </div>
 
-        <!-- 英文释义 -->
-        <div class="card info-card" id="meaningCard">
-            <h3 class="card-title"><span class="title-mark"></span>英文释义</h3>
-            <div id="meaningList"></div>
-        </div>
-
-        <!-- 例句 -->
-        <div class="card info-card" id="exampleCard">
+        <!-- 基础例句（本地数据） -->
+        <div class="card info-card">
             <h3 class="card-title"><span class="title-mark"></span>例句</h3>
-            <div id="exampleList"></div>
+            <div id="baseExampleList"></div>
         </div>
 
-        <!-- 近反义词 -->
-        <div class="card info-card" id="nymCard">
-            <h3 class="card-title"><span class="title-mark"></span>近义 / 反义</h3>
-            <div class="nym-rows" id="nymRows"></div>
-        </div>
+        <!-- AI 智能补充（拓展，异步加载） -->
+        <div class="extra-wrap">
+            <div class="extra-head">
+                <h2 class="extra-title">✨ 智能补充</h2>
+                <span class="ai-badge">AI 辅助生成</span>
+            </div>
 
-        <!-- 词形变化 -->
-        <div class="card info-card" id="formCard">
-            <h3 class="card-title"><span class="title-mark"></span>词形变化</h3>
-            <div class="form-grid" id="formGrid"></div>
+            <!-- 骨架屏（加载中） -->
+            <div id="extraSkeleton">
+                <div class="card skeleton-card">
+                    <div class="skeleton-line w40"></div>
+                    <div class="skeleton-line w90"></div>
+                    <div class="skeleton-line w70"></div>
+                </div>
+            </div>
+
+            <!-- 拓展内容（加载完成后填充） -->
+            <div id="extraContent" hidden>
+
+                <!-- 学习要点：补充中文 + 记忆技巧 -->
+                <div class="card extra-card" id="extraNotes" hidden>
+                    <button class="collapse-btn" data-target="notesBody">
+                        <span class="collapse-title"><span class="title-mark"></span>学习要点</span>
+                        <span class="chevron">›</span>
+                    </button>
+                    <div class="collapse-body" id="notesBody"></div>
+                </div>
+
+                <!-- 语境理解 -->
+                <div class="card extra-card" id="extraContext" hidden>
+                    <button class="collapse-btn" data-target="contextBody">
+                        <span class="collapse-title"><span class="title-mark"></span>语境理解</span>
+                        <span class="chevron">›</span>
+                    </button>
+                    <div class="collapse-body" id="contextBody"></div>
+                </div>
+
+                <!-- 近义词辨析 -->
+                <div class="card extra-card" id="extraSynonym" hidden>
+                    <button class="collapse-btn" data-target="synonymBody">
+                        <span class="collapse-title"><span class="title-mark"></span>近义词辨析</span>
+                        <span class="chevron">›</span>
+                    </button>
+                    <div class="collapse-body" id="synonymBody"></div>
+                </div>
+
+                <!-- 形近词比较 -->
+                <div class="card extra-card" id="extraConfusable" hidden>
+                    <button class="collapse-btn" data-target="confusableBody">
+                        <span class="collapse-title"><span class="title-mark"></span>形近词比较</span>
+                        <span class="chevron">›</span>
+                    </button>
+                    <div class="collapse-body" id="confusableBody"></div>
+                </div>
+
+                <!-- 常见搭配 -->
+                <div class="card extra-card" id="extraCollocation" hidden>
+                    <button class="collapse-btn" data-target="collocationBody">
+                        <span class="collapse-title"><span class="title-mark"></span>常见搭配</span>
+                        <span class="chevron">›</span>
+                    </button>
+                    <div class="collapse-body" id="collocationBody"></div>
+                </div>
+            </div>
+
+            <!-- 暂无拓展信息（降级） -->
+            <div class="card extra-card" id="extraUnavailable" hidden>
+                <p class="unavailable-text">暂无拓展信息，可先参考上方本地词典</p>
+            </div>
         </div>
     </section>
 

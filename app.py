@@ -1,12 +1,13 @@
 """
 云词 — 移动端优先的 iOS 风格英语单词查询网站
-Flask 后端：代理智谱 GLM 词典查询，Key 不暴露给前端
+基础查词走本地 SQLite（word_db），智谱 GLM 只做拓展（extra_service）
 """
 import os
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template
 
-import glm_dict
+import extra_service
+import word_db
 
 app = Flask(__name__)
 
@@ -20,24 +21,46 @@ def index():
     return render_template("index.html")
 
 
-@app.route("/api/lookup")
-def lookup():
+@app.route("/api/word/<path:word>")
+def get_word(word):
     """
-    单词查询接口
-    前端调用：/api/lookup?q=apple
+    基础查词接口：只从本地数据库读取。
+    查不到返回 404，由前端提示检查拼写。
     """
-    word = request.args.get("q", "").strip()
-    if not word:
-        return jsonify(ok=False, error="请输入要查询的单词或短语"), 400
+    data = word_db.lookup_word(word)
+    if data is None:
+        return jsonify(ok=False, error="本地词典没有这个词，检查一下拼写"), 404
+    return jsonify(ok=True, data=data)
 
+
+@app.route("/api/word/<path:word>/extra")
+def get_word_extra(word):
+    """
+    拓展查询接口：调用智谱 GLM 生成补充内容。
+    拓展失败不影响基础查词：这里始终返回 200，用 available 标记是否成功，
+    前端据此展示拓展内容或“暂无拓展信息”，不会抛出严重错误。
+    """
     try:
-        data = glm_dict.lookup(word, api_key=API_KEY)
-        return jsonify(ok=True, data=data)
+        data = extra_service.lookup_extra(word, api_key=API_KEY)
+        return jsonify(ok=True, available=True, data=data)
     except Exception as exc:
-        # 统一错误结构，前端展示友好提示并提供重试
-        return jsonify(ok=False, error=str(exc)), 502
+        # 降级：返回空壳，前端只显示基础词典 + 暂无拓展信息
+        return jsonify(
+            ok=True,
+            available=False,
+            error=str(exc),
+            data={
+                "word": word,
+                "source": "ai_extra",
+                "rare_chinese_notes": [],
+                "contextual_meanings": [],
+                "synonyms": [],
+                "confusable_words": [],
+                "collocations": [],
+                "memory_tips": [],
+            },
+        )
 
 
 if __name__ == "__main__":
-    # 本地开发运行
     app.run(host="127.0.0.1", port=5000, debug=False)

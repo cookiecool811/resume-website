@@ -7,7 +7,8 @@
     --blue: #007AFF;
     --blue-press: #0066D6;
     --blue-soft: #E8F1FF;
-    --green: #34C759;
+    --purple: #AF52DE;
+    --purple-soft: #F5E9FC;
     --orange: #FF9500;
     --red: #FF3B30;
     --gray: #8E8E93;
@@ -371,23 +372,6 @@ button {
     100% { transform: scale(1); }
 }
 
-/* 等级标签 */
-.level-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    margin: 12px 0 4px;
-}
-
-.level-tag {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--green);
-    background: rgba(52, 199, 89, 0.12);
-    padding: 3px 10px;
-    border-radius: 8px;
-}
-
 /* 音标行 */
 .phonetic-list {
     display: flex;
@@ -458,30 +442,16 @@ button {
     background: var(--blue);
 }
 
-.translation {
-    font-size: 17px;
-    color: var(--ink);
-}
-
-/* 英文释义分组 */
-.meaning-group {
-    margin-bottom: 15px;
-}
-
-.meaning-group:last-child {
-    margin-bottom: 0;
-}
-
+/* 基础释义：词性 + 定义 */
 .pos-badge {
     display: inline-block;
     font-size: 12px;
     font-weight: 700;
-    font-style: italic;
     color: var(--blue);
     background: var(--blue-soft);
     padding: 2px 10px;
     border-radius: 7px;
-    margin-bottom: 8px;
+    margin: 4px 0 7px;
 }
 
 .def-line {
@@ -502,7 +472,7 @@ button {
     background: var(--blue);
 }
 
-/* 例句 */
+/* 基础例句 */
 .example {
     background: var(--gray-6);
     border-radius: 13px;
@@ -539,73 +509,253 @@ button {
     color: var(--ink-3);
 }
 
-/* 近反义 */
-.nym-rows {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+/* ============================================================
+   AI 智能补充（拓展区）
+   ============================================================ */
+.extra-wrap {
+    margin-top: 26px;
 }
 
-.nym-row .nym-label {
-    font-size: 13px;
+.extra-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 4px 11px;
+}
+
+.extra-title {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+}
+
+.ai-badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--purple);
+    background: var(--purple-soft);
+    padding: 3px 9px;
+    border-radius: 8px;
+}
+
+/* 骨架屏 */
+.skeleton-card {
+    padding: 18px;
+}
+
+.skeleton-line {
+    height: 14px;
+    border-radius: 7px;
+    background: linear-gradient(90deg, #EEF0F2 25%, #F7F8FA 37%, #EEF0F2 63%);
+    background-size: 400% 100%;
+    animation: shimmer 1.4s ease infinite;
+    margin-bottom: 12px;
+}
+
+.skeleton-line.w40 { width: 40%; }
+.skeleton-line.w70 { width: 70%; }
+.skeleton-line.w90 { width: 90%; }
+
+@keyframes shimmer {
+    0% { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+}
+
+/* 拓展卡片 + 折叠 */
+.extra-card {
+    padding: 0;
+    margin-bottom: 12px;
+    overflow: hidden;
+}
+
+.collapse-btn {
+    width: 100%;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+}
+
+.collapse-title {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.chevron {
+    font-size: 22px;
     color: var(--ink-3);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    line-height: 1;
+}
+
+.extra-card.open .chevron {
+    transform: rotate(90deg);
+}
+
+.collapse-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.extra-card.open .collapse-body {
+    max-height: 2000px;
+}
+
+.collapse-inner {
+    padding: 4px 16px 16px;
+}
+
+/* 学习要点：条目列表 */
+.note-line {
+    position: relative;
+    padding: 5px 0 5px 16px;
+    font-size: 15px;
+    color: var(--ink-2);
+}
+
+.note-line::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 13px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--purple);
+}
+
+/* 语境卡片 */
+.context-item {
+    background: var(--gray-6);
+    border-radius: 13px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+}
+
+.context-scene {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--purple);
+    margin-bottom: 5px;
+}
+
+.context-meaning {
+    font-size: 14px;
+    color: var(--ink-2);
+    margin-bottom: 8px;
+}
+
+/* 近义词辨析 */
+.syn-item {
+    background: var(--gray-6);
+    border-radius: 13px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+}
+
+.syn-word {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 5px;
+}
+
+.syn-formality {
+    display: inline-block;
+    font-size: 11px;
+    color: var(--blue);
+    background: var(--blue-soft);
+    padding: 2px 8px;
+    border-radius: 6px;
     margin-bottom: 6px;
 }
 
-.nym-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.nym-chip {
-    min-height: 32px;
-    padding: 5px 14px;
-    border-radius: var(--radius-pill);
+.syn-diff {
     font-size: 14px;
-    font-weight: 500;
-    transition: transform 0.15s ease;
+    color: var(--ink-2);
+    margin-bottom: 8px;
 }
 
-.nym-chip:active {
-    transform: scale(0.94);
+/* 形近词 */
+.confusable-item {
+    background: rgba(255, 59, 59, 0.06);
+    border-radius: 13px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
 }
 
-.nym-chip.syn {
-    background: var(--blue-soft);
-    color: var(--blue);
-}
-
-.nym-chip.ant {
-    background: rgba(255, 59, 48, 0.1);
+.confusable-word {
+    font-size: 16px;
+    font-weight: 700;
     color: var(--red);
+    margin-bottom: 5px;
 }
 
-/* 词形变化 */
-.form-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
+.confusable-diff {
+    font-size: 14px;
+    color: var(--ink-2);
+    margin-bottom: 6px;
+}
+
+.memory-tip {
+    font-size: 13px;
+    color: var(--orange);
+    background: rgba(255, 149, 0, 0.1);
+    border-radius: 9px;
+    padding: 8px 11px;
+}
+
+/* 搭配 */
+.collocation-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 10px;
-}
-
-.form-item {
     background: var(--gray-6);
     border-radius: 12px;
-    padding: 10px 13px;
-    min-width: 0;
+    padding: 11px 14px;
+    margin-bottom: 9px;
 }
 
-.form-label {
-    font-size: 12px;
-    color: var(--ink-3);
-    margin-bottom: 2px;
-}
-
-.form-value {
+.collocation-phrase {
     font-size: 15px;
-    font-weight: 600;
-    color: var(--ink);
+    font-weight: 700;
+    color: var(--blue);
+    min-width: 0;
     word-break: break-word;
+}
+
+.collocation-zh {
+    font-size: 13px;
+    color: var(--ink-3);
+    text-align: right;
+    flex-shrink: 0;
+}
+
+/* 内嵌小例句（拓展内） */
+.mini-example {
+    font-size: 13px;
+    color: var(--ink-3);
+    border-left: 2.5px solid var(--gray-5);
+    padding-left: 9px;
+    margin-top: 7px;
+}
+
+.mini-example .me-en {
+    color: var(--ink-2);
+}
+
+/* 降级提示 */
+.unavailable-text {
+    font-size: 14px;
+    color: var(--ink-3);
+    text-align: center;
+    padding: 10px 0;
 }
 
 /* ============ 桌面端 ============ */
@@ -620,10 +770,6 @@ button {
 
     .word-name {
         font-size: 36px;
-    }
-
-    .form-grid {
-        grid-template-columns: repeat(3, 1fr);
     }
 }
 
@@ -645,6 +791,6 @@ button {
     border-radius: 4px;
 }
 
-::-webkit-scrollbar-track {
+::-webkit-scrollbar-thumb {
     background: transparent;
 }
