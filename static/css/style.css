@@ -1,9 +1,13 @@
 /* ============================================================
    云词 · iOS 风格英语词典（移动端优先）
-   数据源：本地 ECDICT + 智谱 GLM 智能补充
+   首页：有道风格；数据源：本地 ECDICT + 智谱 GLM 智能补充
    ============================================================ */
 
 :root {
+    /* 品牌红（首页主题） */
+    --brand-red: #FF2D3F;
+    --brand-red-press: #E0202F;
+
     /* iOS 系统色 */
     --blue: #007AFF;
     --blue-press: #0066D6;
@@ -22,12 +26,12 @@
     --ink-2: #3A3A3C;
     --ink-3: #8E8E93;
 
-    --bg: #F2F2F7;
+    --bg: #F5F5F8;
     --card: #FFFFFF;
     --radius-card: 18px;
     --radius-pill: 999px;
     --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 18px rgba(0, 0, 0, 0.05);
-    --nav-height: 56px;
+    --shadow-soft: 0 8px 26px rgba(0, 0, 0, 0.06);
 }
 
 * {
@@ -59,76 +63,89 @@ button {
     color: inherit;
 }
 
-/* ============ 毛玻璃导航 ============ */
-.nav-bar {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background: rgba(255, 255, 255, 0.72);
-    backdrop-filter: saturate(180%) blur(20px);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    border-bottom: 0.5px solid rgba(0, 0, 0, 0.08);
-}
-
-.nav-inner {
+/* ============ 屏幕容器 ============ */
+.screen {
     max-width: 720px;
     margin: 0 auto;
-    height: var(--nav-height);
-    padding: 0 16px;
-    display: flex;
-    align-items: center;
-    gap: 14px;
+    padding: 16px 16px calc(30px + env(safe-area-inset-bottom));
 }
 
-.nav-brand {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    flex-shrink: 0;
+/* ============================================================
+   首页 · 顶部（菜单 + 分段控件）
+   ============================================================ */
+.home {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
 }
 
-.brand-dot {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    background: var(--blue);
-    color: #fff;
-    font-size: 17px;
-    font-weight: 700;
+.home-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 6px 0 22px;
+}
+
+.round-menu {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--ink);
+    box-shadow: var(--shadow-card);
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: transform 0.18s ease;
 }
 
-.nav-title {
-    font-size: 18px;
-    font-weight: 700;
-    letter-spacing: 0.3px;
+.round-menu:active {
+    transform: scale(0.92);
 }
 
-/* iOS 搜索栏 */
-.search-bar {
-    flex: 1;
-    min-width: 0;
-    height: 40px;
+.top-fake {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+}
+
+/* 经典 / AI 分段控件 */
+.segment {
     display: flex;
     align-items: center;
-    gap: 7px;
-    background: rgba(118, 118, 128, 0.12);
-    border-radius: 11px;
-    padding: 0 9px;
-    transition: background 0.25s ease, box-shadow 0.25s ease;
+    background: rgba(120, 120, 128, 0.16);
+    border-radius: var(--radius-pill);
+    padding: 3px;
 }
 
-.search-bar:focus-within {
-    background: #fff;
-    box-shadow: 0 0 0 2px var(--blue);
-}
-
-.search-glyph {
-    color: var(--gray);
+.seg-item {
+    min-height: 38px;
+    padding: 0 22px;
+    border-radius: var(--radius-pill);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink-2);
     display: flex;
-    flex-shrink: 0;
+    align-items: center;
+    transition: background 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.seg-item.active {
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 2px 7px rgba(0, 0, 0, 0.12);
+}
+
+/* ============================================================
+   首页 · 红色搜索框
+   ============================================================ */
+.red-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    border: 2px solid var(--brand-red);
+    border-radius: 14px;
+    padding: 0 8px 0 15px;
+    height: 52px;
 }
 
 #searchInput {
@@ -137,18 +154,18 @@ button {
     border: none;
     outline: none;
     background: transparent;
-    font-size: 16px;
+    font-size: 17px;
     color: var(--ink);
     height: 100%;
 }
 
 #searchInput::placeholder {
-    color: var(--gray);
+    color: #B6B6BC;
 }
 
-.search-clear {
-    width: 18px;
-    height: 18px;
+.red-clear {
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
     background: var(--gray);
     color: #fff;
@@ -158,62 +175,219 @@ button {
     flex-shrink: 0;
 }
 
-.search-clear.show {
+.red-clear.show {
     display: flex;
 }
 
-/* ============ 屏幕容器 ============ */
-.screen {
-    max-width: 720px;
-    margin: 0 auto;
-    padding: 18px 16px calc(34px + env(safe-area-inset-bottom));
+.red-search-btn {
+    width: 40px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--brand-red);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.18s ease, transform 0.15s ease;
 }
 
-/* ============ 首页 ============ */
-.hero {
-    padding: 26px 6px 22px;
+.red-search-btn:active {
+    background: var(--brand-red-press);
+    transform: scale(0.94);
 }
 
-.hero-title {
-    font-size: 27px;
+/* ============================================================
+   首页 · 大号联想词
+   ============================================================ */
+.big-word {
+    display: block;
+    width: 100%;
+    text-align: center;
+    font-size: 64px;
     font-weight: 800;
-    letter-spacing: -0.4px;
-    margin-bottom: 7px;
+    letter-spacing: -1px;
+    color: var(--brand-red);
+    padding: 18px 6px 20px;
+    word-break: break-word;
+    transition: transform 0.15s ease;
 }
 
-.hero-sub {
-    font-size: 15px;
+.big-word:active {
+    transform: scale(0.97);
+}
+
+/* ============================================================
+   首页 · 输入大卡片
+   ============================================================ */
+.translate-card {
+    background: var(--card);
+    border-radius: 22px;
+    box-shadow: var(--shadow-soft);
+    padding: 18px 18px 16px;
+}
+
+.lang-pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--ink);
+    min-height: 38px;
+}
+
+.lang-arrow {
     color: var(--ink-3);
+    font-weight: 500;
 }
 
-.group {
-    margin-bottom: 24px;
+.card-input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 18px;
+    color: var(--ink);
+    padding: 12px 0 16px;
 }
 
-.group-head {
+.card-input::placeholder {
+    color: #B9B9C0;
+}
+
+.card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.card-actions-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.circle-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--gray-6);
+    color: var(--ink-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s ease, background 0.2s ease;
+}
+
+.circle-btn:active {
+    transform: scale(0.9);
+}
+
+.circle-btn.ai {
+    background: var(--blue);
+    color: #fff;
+}
+
+.circle-btn.listening {
+    background: var(--brand-red);
+    color: #fff;
+    animation: pulse-ring 1s ease infinite;
+}
+
+/* ============================================================
+   首页 · 功能图标网格
+   ============================================================ */
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 18px 6px;
+    margin: 28px 0 6px;
+}
+
+.feature-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.feature-ic {
+    width: 52px;
+    height: 52px;
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    position: relative;
+    transition: transform 0.15s ease;
+}
+
+.feature-item:active .feature-ic {
+    transform: scale(0.9);
+}
+
+.feature-name {
+    font-size: 13px;
+    color: var(--ink-2);
+    text-align: center;
+    line-height: 1.25;
+}
+
+/* 彩色图标背景 */
+.ic-blue   { background: linear-gradient(135deg, #36A2FF, #0A7BFF); }
+.ic-orange { background: linear-gradient(135deg, #FFB347, #FF8A1E); }
+.ic-indigo { background: linear-gradient(135deg, #6E8CFF, #4B5BE0); }
+.ic-green  { background: linear-gradient(135deg, #46D97A, #1FB85C); }
+.ic-violet { background: linear-gradient(135deg, #8B7BFF, #6A4BE0); }
+.ic-amber  { background: linear-gradient(135deg, #FFB057, #FF8A3D); }
+.ic-teal   { background: linear-gradient(135deg, #43D9C0, #18B5A0); }
+.ic-mint   { background: linear-gradient(135deg, #5BE0A8, #28C084); }
+.ic-purple { background: linear-gradient(135deg, #C07BFF, #9A4BE0); }
+
+/* 备考角标 */
+.hot-badge {
+    position: absolute;
+    top: -8px;
+    right: -10px;
+    background: var(--brand-red);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 9px;
+    line-height: 1.3;
+}
+
+/* ============================================================
+   首页 · 历史 / 收藏
+   ============================================================ */
+.home-lists {
+    margin-top: 26px;
+}
+
+.list-block {
+    margin-bottom: 22px;
+}
+
+.list-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    padding: 0 4px 9px;
+    padding: 0 4px 10px;
 }
 
-.group-head h2 {
-    font-size: 19px;
+.list-head h2 {
+    font-size: 18px;
     font-weight: 700;
-    letter-spacing: -0.2px;
 }
 
-.group-action {
+.list-action {
     font-size: 14px;
     color: var(--blue);
     min-height: 30px;
-}
-
-.card {
-    background: var(--card);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
-    padding: 15px;
 }
 
 /* 标签（chip） */
@@ -221,6 +395,10 @@ button {
     display: flex;
     flex-wrap: wrap;
     gap: 9px;
+    background: #fff;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: var(--shadow-card);
 }
 
 .chip {
@@ -240,16 +418,6 @@ button {
     transform: scale(0.94);
 }
 
-.chip.hot {
-    background: var(--gray-6);
-    color: var(--ink-2);
-}
-
-.chip.hot:hover {
-    background: var(--blue-soft);
-    color: var(--blue);
-}
-
 .chip.empty-tip {
     background: none;
     color: var(--gray);
@@ -257,7 +425,66 @@ button {
     pointer-events: none;
 }
 
-/* ============ 状态视图 ============ */
+/* ============================================================
+   底部 Tab 栏
+   ============================================================ */
+.tab-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 100;
+    max-width: 720px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-top: 0.5px solid rgba(0, 0, 0, 0.1);
+    padding: 6px 0 env(safe-area-inset-bottom);
+}
+
+.tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-height: 50px;
+    color: var(--gray);
+    font-size: 11px;
+    justify-content: center;
+}
+
+.tab-item.active {
+    color: var(--ink);
+}
+
+.tab-item.vip {
+    color: #D4A24C;
+}
+
+/* ============================================================
+   Toast
+   ============================================================ */
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: 110px;
+    transform: translateX(-50%);
+    max-width: 82%;
+    background: rgba(28, 28, 30, 0.9);
+    color: #fff;
+    font-size: 14px;
+    padding: 11px 20px;
+    border-radius: 12px;
+    z-index: 200;
+    text-align: center;
+}
+
+/* ============================================================
+   状态视图（加载 / 错误）
+   ============================================================ */
 .state-view {
     padding: 90px 20px;
     text-align: center;
@@ -274,7 +501,6 @@ button {
     margin-bottom: 22px;
 }
 
-/* iOS 风格 spinner */
 .ios-spinner {
     width: 34px;
     height: 34px;
@@ -305,7 +531,9 @@ button {
     transform: scale(0.96);
 }
 
-/* ============ 结果页 ============ */
+/* ============================================================
+   结果页
+   ============================================================ */
 .result {
     animation: fade-up 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -324,6 +552,13 @@ button {
     font-weight: 600;
     min-height: 38px;
     padding: 0 4px 10px;
+}
+
+.card {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 15px;
 }
 
 /* 单词主卡片 */
@@ -451,7 +686,7 @@ button {
     border-radius: 8px;
 }
 
-/* 信息卡片通用 */
+/* 信息卡片 */
 .info-card {
     padding: 18px;
     margin-bottom: 14px;
@@ -473,7 +708,7 @@ button {
     background: var(--blue);
 }
 
-/* 释义条目：词性 + 正文 */
+/* 释义条目 */
 .meaning-entry {
     display: flex;
     align-items: flex-start;
@@ -499,7 +734,6 @@ button {
     min-width: 0;
 }
 
-/* 英文释义条目：弱化词性标 */
 #definitionList .entry-pos {
     color: var(--purple);
     background: var(--purple-soft);
@@ -637,7 +871,6 @@ button {
     padding: 4px 16px 16px;
 }
 
-/* 学习要点：条目列表 */
 .note-line {
     position: relative;
     padding: 5px 0 5px 16px;
@@ -656,7 +889,6 @@ button {
     background: var(--purple);
 }
 
-/* 语境卡片 */
 .context-item {
     background: var(--gray-6);
     border-radius: 13px;
@@ -677,7 +909,6 @@ button {
     margin-bottom: 8px;
 }
 
-/* 近义词辨析 */
 .syn-item {
     background: var(--gray-6);
     border-radius: 13px;
@@ -708,7 +939,6 @@ button {
     margin-bottom: 8px;
 }
 
-/* 形近词 */
 .confusable-item {
     background: rgba(255, 59, 59, 0.06);
     border-radius: 13px;
@@ -737,7 +967,6 @@ button {
     padding: 8px 11px;
 }
 
-/* 搭配 */
 .collocation-item {
     display: flex;
     align-items: center;
@@ -764,7 +993,6 @@ button {
     flex-shrink: 0;
 }
 
-/* 内嵌小例句（拓展内） */
 .mini-example {
     font-size: 13px;
     color: var(--ink-3);
@@ -777,7 +1005,6 @@ button {
     color: var(--ink-2);
 }
 
-/* 降级提示 */
 .unavailable-text {
     font-size: 14px;
     color: var(--ink-3);
@@ -791,8 +1018,8 @@ button {
         padding-top: 28px;
     }
 
-    .hero-title {
-        font-size: 32px;
+    .big-word {
+        font-size: 78px;
     }
 
     .word-name {

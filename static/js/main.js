@@ -6,7 +6,9 @@
 // ---------- 本地存储 ----------
 const HISTORY_KEY = "yunci_history_v1";
 const FAVORITE_KEY = "yunci_favorite_v1";
+const MODE_KEY = "yunci_mode_v1";
 const MAX_HISTORY = 20;
+const HOT_WORDS = ["affect", "effect", "adapt", "look forward to"];
 
 function loadList(key) {
     try {
@@ -22,6 +24,7 @@ function saveList(key, list) {
 
 let historyWords = loadList(HISTORY_KEY);
 let favoriteWords = loadList(FAVORITE_KEY);
+let aiMode = localStorage.getItem(MODE_KEY) === "ai";
 let currentWord = "";
 
 // ---------- 视图 DOM ----------
@@ -34,6 +37,10 @@ const errorText = document.getElementById("errorText");
 const searchForm = document.getElementById("searchForm");
 const searchInput = document.getElementById("searchInput");
 const clearInput = document.getElementById("clearInput");
+const cardInput = document.getElementById("cardInput");
+const bigWord = document.getElementById("bigWord");
+const tabBar = document.getElementById("tabBar");
+const toastEl = document.getElementById("toast");
 
 // ---------- 视图切换 ----------
 function show(view) {
@@ -41,7 +48,43 @@ function show(view) {
     loadingView.hidden = view !== "loading";
     resultView.hidden = view !== "result";
     errorView.hidden = view !== "error";
+    tabBar.hidden = view !== "home";
     window.scrollTo({ top: 0 });
+}
+
+// ---------- Toast ----------
+let toastTimer = null;
+function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2400);
+}
+
+// ---------- 输入同步与联想 ----------
+function suggestionPool() {
+    return [...new Set([...historyWords, ...favoriteWords, ...HOT_WORDS])];
+}
+
+function updateBigWord(value) {
+    const q = value.trim().toLowerCase();
+    if (!q) {
+        bigWord.hidden = true;
+        return;
+    }
+    const match = suggestionPool().find(w => w.startsWith(q) && w !== q);
+    bigWord.textContent = match || q;
+    bigWord.hidden = false;
+}
+
+function onType(value) {
+    if (document.activeElement === cardInput) {
+        searchInput.value = value;
+    } else {
+        cardInput.value = value;
+    }
+    clearInput.classList.toggle("show", !!value);
+    updateBigWord(value);
 }
 
 // ---------- TTS 发音 ----------
@@ -67,12 +110,14 @@ function speak(text, btn) {
 async function lookup(word) {
     word = (word || "").trim();
     if (!word) {
+        showToast("请输入要查询的单词");
         searchInput.focus();
         return;
     }
 
     currentWord = word;
     searchInput.value = word;
+    cardInput.value = word;
     clearInput.classList.add("show");
     show("loading");
 
@@ -109,23 +154,18 @@ function showError(msg) {
 // 基础内容渲染（本地 ECDICT）
 // ============================================================
 function renderBase(d) {
-    // 单词
     document.getElementById("wordName").textContent = d.word;
 
-    // 收藏状态
     const favBtn = document.getElementById("favBtn");
     favBtn.classList.toggle("active", favoriteWords.includes(d.word.toLowerCase()));
 
-    // 音标（单个，无音标时留空）
     document.getElementById("phoneticText").textContent = d.phonetic
         ? "/" + d.phonetic.replace(/^\/|\/$/g, "") + "/"
         : "";
 
-    // 发音按钮
     const speakBtn = document.getElementById("speakBtn");
     speakBtn.onclick = () => speak(d.word, speakBtn);
 
-    // 考试标签
     const examTags = document.getElementById("examTags");
     examTags.innerHTML = "";
     (d.tags || []).forEach(name => {
@@ -135,7 +175,6 @@ function renderBase(d) {
         examTags.appendChild(tag);
     });
 
-    // 权威标记：柯林斯星级 / 牛津3000
     const marks = document.getElementById("authorityMarks");
     marks.innerHTML = "";
     if (d.collins) {
@@ -151,10 +190,8 @@ function renderBase(d) {
         marks.appendChild(pill);
     }
 
-    // 中文释义
     fillEntries("translationList", d.translation);
 
-    // 英文释义：无内容则隐藏整卡
     const definitionCard = document.getElementById("definitionCard");
     if (d.definition && d.definition.length) {
         definitionCard.hidden = false;
@@ -163,7 +200,6 @@ function renderBase(d) {
         definitionCard.hidden = true;
     }
 
-    // 词形变化：无内容则隐藏整卡
     const exchangeCard = document.getElementById("exchangeCard");
     const grid = document.getElementById("exchangeGrid");
     grid.innerHTML = "";
@@ -182,7 +218,6 @@ function renderBase(d) {
     }
 }
 
-// 填充释义条目（词性 + 正文）
 function fillEntries(containerId, entries) {
     const container = document.getElementById(containerId);
     container.innerHTML = "";
@@ -204,7 +239,6 @@ async function loadExtra(word) {
     const content = document.getElementById("extraContent");
     const unavailable = document.getElementById("extraUnavailable");
 
-    // 重置为骨架屏状态
     content.hidden = true;
     unavailable.hidden = true;
     skeleton.hidden = false;
@@ -218,7 +252,6 @@ async function loadExtra(word) {
         return;
     }
 
-    // 拓展失败/不可用 → 降级提示，基础结果不受影响
     if (!json.ok || !json.available) {
         showUnavailable();
         return;
@@ -227,6 +260,12 @@ async function loadExtra(word) {
     renderExtra(json.data);
     skeleton.hidden = true;
     content.hidden = false;
+
+    // AI 模式：自动展开第一张可用卡片
+    if (aiMode) {
+        const first = content.querySelector(".extra-card:not([hidden])");
+        if (first) first.classList.add("open");
+    }
 }
 
 function showUnavailable() {
@@ -236,7 +275,6 @@ function showUnavailable() {
 
 // ---------- 拓展内容渲染 ----------
 function renderExtra(d) {
-    // 1. 学习要点（补充中文 + 记忆技巧）
     const notes = [...(d.rare_chinese_notes || []), ...(d.memory_tips || [])];
     toggleExtraCard("extraNotes", notes.length);
     if (notes.length) {
@@ -246,7 +284,6 @@ function renderExtra(d) {
             "</div>";
     }
 
-    // 2. 语境理解
     const contexts = d.contextual_meanings || [];
     toggleExtraCard("extraContext", contexts.length);
     if (contexts.length) {
@@ -262,7 +299,6 @@ function renderExtra(d) {
             "</div>";
     }
 
-    // 3. 近义词辨析
     const synonyms = d.synonyms || [];
     toggleExtraCard("extraSynonym", synonyms.length);
     if (synonyms.length) {
@@ -279,7 +315,6 @@ function renderExtra(d) {
             "</div>";
     }
 
-    // 4. 形近词比较
     const confusables = d.confusable_words || [];
     toggleExtraCard("extraConfusable", confusables.length);
     if (confusables.length) {
@@ -296,7 +331,6 @@ function renderExtra(d) {
             "</div>";
     }
 
-    // 5. 常见搭配
     const collocations = d.collocations || [];
     toggleExtraCard("extraCollocation", collocations.length);
     if (collocations.length) {
@@ -315,13 +349,11 @@ function renderExtra(d) {
     bindSpeakButtons();
 }
 
-// 有内容才显示对应拓展卡片，否则隐藏
 function toggleExtraCard(cardId, hasContent) {
     document.getElementById(cardId).hidden = !hasContent;
     document.getElementById(cardId).classList.remove("open");
 }
 
-// 构造内嵌小例句（英文 + 中文）
 function miniExample(ex) {
     if (!ex || !ex.en) {
         return "";
@@ -334,7 +366,6 @@ function miniExample(ex) {
     );
 }
 
-// 为动态生成的拓展内容绑定发音
 function bindSpeakButtons() {
     document.querySelectorAll(".mini-example .ex-speak").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -384,7 +415,6 @@ function toggleFavorite(word) {
     renderHomeChips();
 }
 
-// ---------- 首页 chip 渲染 ----------
 function renderHomeChips() {
     fillChips("historyChips", historyWords, "还没有查询记录");
     fillChips("favoriteChips", favoriteWords, "还没有收藏单词");
@@ -402,11 +432,48 @@ function fillChips(containerId, words, emptyText) {
     }
     words.forEach(w => {
         const chip = document.createElement("button");
+        chip.type = "button";
         chip.className = "chip";
         chip.textContent = w;
         chip.addEventListener("click", () => lookup(w));
         container.appendChild(chip);
     });
+}
+
+// ============================================================
+// 语音输入（Web Speech API，带降级）
+// ============================================================
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+
+function toggleVoice() {
+    const micBtn = document.getElementById("micBtn");
+    if (!SpeechRecognition) {
+        showToast("当前浏览器不支持语音输入");
+        return;
+    }
+    if (recognition && recognition._running) {
+        recognition.stop();
+        return;
+    }
+    recognition = new SpeechRecognition();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition._running = true;
+    micBtn.classList.add("listening");
+
+    recognition.onresult = e => {
+        const text = e.results[0][0].transcript.trim();
+        cardInput.value = text;
+        onType(text);
+    };
+    recognition.onerror = () => showToast("没有听清，请再试一次");
+    recognition.onend = () => {
+        recognition._running = false;
+        micBtn.classList.remove("listening");
+    };
+    recognition.start();
 }
 
 // ============================================================
@@ -417,24 +484,88 @@ searchForm.addEventListener("submit", e => {
     lookup(searchInput.value);
 });
 
-searchInput.addEventListener("input", () => {
-    clearInput.classList.toggle("show", searchInput.value.length > 0);
+searchInput.addEventListener("input", () => onType(searchInput.value));
+cardInput.addEventListener("input", () => onType(cardInput.value));
+cardInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+        e.preventDefault();
+        lookup(cardInput.value);
+    }
 });
 
 clearInput.addEventListener("click", () => {
     searchInput.value = "";
+    cardInput.value = "";
     clearInput.classList.remove("show");
+    bigWord.hidden = true;
     searchInput.focus();
 });
 
-document.getElementById("favBtn").addEventListener("click", () => {
-    if (currentWord) {
-        toggleFavorite(currentWord);
+// 大卡片按钮
+document.getElementById("plusBtn").addEventListener("click", () => {
+    searchInput.value = "";
+    cardInput.value = "";
+    clearInput.classList.remove("show");
+    bigWord.hidden = true;
+    searchInput.focus();
+});
+document.getElementById("aiBtn").addEventListener("click", () => lookup(searchInput.value));
+document.getElementById("micBtn").addEventListener("click", toggleVoice);
+document.getElementById("cameraBtn").addEventListener("click", () => showToast("拍照功能即将上线"));
+document.getElementById("langPick").addEventListener("click", () => showToast("当前仅支持 英 → 中 查词"));
+document.getElementById("menuBtn").addEventListener("click", () => showToast("菜单功能即将上线"));
+
+// 大号联想词点击
+bigWord.addEventListener("click", () => lookup(bigWord.textContent));
+
+// 经典 / AI 分段
+document.getElementById("modeSegment").addEventListener("click", e => {
+    const item = e.target.closest(".seg-item");
+    if (!item) return;
+    document.querySelectorAll(".seg-item").forEach(s => s.classList.remove("active"));
+    item.classList.add("active");
+    aiMode = item.dataset.mode === "ai";
+    localStorage.setItem(MODE_KEY, aiMode ? "ai" : "classic");
+});
+
+// 功能图标网格
+document.getElementById("featureGrid").addEventListener("click", e => {
+    const item = e.target.closest(".feature-item");
+    if (!item) return;
+    const name = item.dataset.feature;
+    if (name === "单词本") {
+        if (favoriteWords.length) {
+            lookup(favoriteWords[0]);
+        } else {
+            showToast("还没有收藏单词");
+        }
+    } else if (name === "背单词") {
+        const pick = HOT_WORDS[Math.floor(Math.random() * HOT_WORDS.length)];
+        lookup(pick);
+    } else {
+        showToast(name + "功能即将上线");
     }
 });
 
-document.getElementById("backBtn").addEventListener("click", () => show("home"));
+// 底部 Tab
+tabBar.addEventListener("click", e => {
+    const item = e.target.closest(".tab-item");
+    if (!item) return;
+    const name = item.dataset.tab;
+    if (name === "首页") {
+        show("home");
+    } else if (name === "翻译") {
+        searchInput.focus();
+    } else {
+        showToast(name + "功能即将上线");
+    }
+});
 
+document.getElementById("favBtn").addEventListener("click", () => {
+    if (currentWord) toggleFavorite(currentWord);
+});
+
+document.getElementById("backBtn").addEventListener("click", () => show("home"));
 document.getElementById("retryBtn").addEventListener("click", () => lookup(currentWord));
 
 document.getElementById("clearHistory").addEventListener("click", () => {
@@ -444,10 +575,8 @@ document.getElementById("clearHistory").addEventListener("click", () => {
     renderHomeChips();
 });
 
-// 热门词
-document.querySelectorAll(".chip.hot").forEach(chip => {
-    chip.addEventListener("click", () => lookup(chip.textContent.trim()));
+// 初始化：分段控件还原为当前模式
+document.querySelectorAll(".seg-item").forEach(s => {
+    s.classList.toggle("active", (s.dataset.mode === "ai") === aiMode);
 });
-
-// 初始化
 renderHomeChips();

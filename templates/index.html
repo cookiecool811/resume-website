@@ -5,74 +5,163 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>云词 · 英语单词查询</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23007AFF'/><text x='50' y='70' font-size='52' text-anchor='middle' fill='white'>A</text></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23FF2D55'/><text x='50' y='70' font-size='52' text-anchor='middle' fill='white'>A</text></svg>">
 </head>
 <body>
-
-<!-- 毛玻璃顶部导航 -->
-<header class="nav-bar">
-    <div class="nav-inner">
-        <div class="nav-brand">
-            <span class="brand-dot">A</span>
-            <span class="nav-title">云词</span>
-        </div>
-        <form class="search-bar" id="searchForm">
-            <span class="search-glyph">
-                <svg viewBox="0 0 24 24" width="17" height="17">
-                    <path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/>
-                </svg>
-            </span>
-            <input type="text" id="searchInput" autocomplete="off" spellcheck="false"
-                   enterkeyhint="search" placeholder="输入英文单词或短语">
-            <button type="button" class="search-clear" id="clearInput" aria-label="清空">
-                <svg viewBox="0 0 24 24" width="16" height="16">
-                    <circle cx="12" cy="12" r="10" fill="currentColor"/>
-                    <path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
-                </svg>
-            </button>
-        </form>
-    </div>
-</header>
 
 <!-- 主容器，移动端单列、桌面端居中限宽 -->
 <main class="screen">
 
-    <!-- 首页 -->
+    <!-- ================= 首页（有道风格） ================= -->
     <section class="home" id="homeView">
-        <div class="hero">
-            <h1 class="hero-title">查单词，就这么简单</h1>
-            <p class="hero-sub">本地 ECDICT 词典快速查，AI 智能补充帮你学透</p>
+
+        <!-- 顶部：圆形菜单 + 经典/AI 分段控件 -->
+        <div class="home-top">
+            <button class="round-menu" id="menuBtn" aria-label="菜单">
+                <svg viewBox="0 0 24 24" width="22" height="22">
+                    <path fill="currentColor" d="M4 7h16v2.2H4zM4 14.8h16V17H4z"/>
+                </svg>
+            </button>
+            <div class="segment" id="modeSegment">
+                <button type="button" class="seg-item active" data-mode="classic">经典</button>
+                <button type="button" class="seg-item" data-mode="ai">AI 模式</button>
+            </div>
+            <span class="top-fake"></span>
         </div>
 
-        <!-- 最近查询 -->
-        <div class="group">
-            <div class="group-head">
-                <h2>最近查询</h2>
-                <button class="group-action" id="clearHistory">清空</button>
+        <!-- 红色搜索框 -->
+        <form class="red-search" id="searchForm">
+            <input type="text" id="searchInput" autocomplete="off" spellcheck="false"
+                   enterkeyhint="search" placeholder="输入英文单词或短语">
+            <button type="button" class="red-clear" id="clearInput" aria-label="清空">
+                <svg viewBox="0 0 24 24" width="15" height="15">
+                    <circle cx="12" cy="12" r="10" fill="currentColor"/>
+                    <path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="white" stroke-width="1.9" stroke-linecap="round"/>
+                </svg>
+            </button>
+            <button type="submit" class="red-search-btn" aria-label="搜索">
+                <svg viewBox="0 0 24 24" width="20" height="20">
+                    <path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/>
+                </svg>
+            </button>
+        </form>
+
+        <!-- 大号联想词（点击即查） -->
+        <button type="button" class="big-word" id="bigWord" hidden></button>
+
+        <!-- 输入大卡片 -->
+        <div class="translate-card">
+            <button type="button" class="lang-pick" id="langPick">
+                <span>英 <span class="lang-arrow">→</span> 中</span>
+                <svg viewBox="0 0 24 24" width="16" height="16">
+                    <path fill="currentColor" d="M7 10l5 5 5-5z"/>
+                </svg>
+            </button>
+            <input type="text" class="card-input" id="cardInput" autocomplete="off" spellcheck="false"
+                   enterkeyhint="search" placeholder="输入要翻译的单词或句子">
+            <div class="card-actions">
+                <button type="button" class="circle-btn" id="plusBtn" aria-label="清空">
+                    <svg viewBox="0 0 24 24" width="22" height="22">
+                        <path fill="currentColor" d="M11 5h2v14h-2zM5 11h14v2H5z"/>
+                    </svg>
+                </button>
+                <div class="card-actions-right">
+                    <button type="button" class="circle-btn" id="cameraBtn" aria-label="拍照">
+                        <svg viewBox="0 0 24 24" width="21" height="21">
+                            <path fill="currentColor" d="M9 4l-1.2 2H4v13h16V6h-3.8L15 4H9zm3 12.5a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-2a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>
+                        </svg>
+                    </button>
+                    <button type="button" class="circle-btn" id="micBtn" aria-label="语音输入">
+                        <svg viewBox="0 0 24 24" width="21" height="21">
+                            <path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/>
+                        </svg>
+                    </button>
+                    <button type="button" class="circle-btn ai" id="aiBtn" aria-label="AI 查词">
+                        <svg viewBox="0 0 24 24" width="22" height="22">
+                            <path fill="currentColor" d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6L22.5 17l-2.6.9L19 20.5l-.9-2.6L15.5 17l2.6-.9zM5 14l.9 2.6L8.5 17l-2.6.9L5 20.5l-.9-2.6L1.5 17l2.6-.9z"/>
+                        </svg>
+                    </button>
+                </div>
             </div>
-            <div class="card">
+        </div>
+
+        <!-- 功能图标网格（两行五列） -->
+        <div class="feature-grid" id="featureGrid">
+            <button type="button" class="feature-item" data-feature="拍照翻译">
+                <span class="feature-ic ic-blue">
+                    <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M9 4l-1.2 2H4v13h16V6h-3.8L15 4H9zm3 12.5a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-2a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
+                </span>
+                <span class="feature-name">拍照翻译</span>
+            </button>
+            <button type="button" class="feature-item" data-feature="同传翻译">
+                <span class="feature-ic ic-orange">
+                    <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M4 5h11v9H8l-4 3v-3zm13 4h3v8h-1v2.5L13 17v-1h4z"/></svg>
+                </span>
+                <span class="feature-name">同传翻译</span>
+            </button>
+            <button type="button" class="feature-item" data-feature="文档翻译">
+                <span class="feature-ic ic-indigo">
+                    <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M6 2h8l4 4v16H6zm7 1.5V7h3.5zM8.5 11h7v1.6h-7zm0 3.5h7v1.6h-7zm0 3.5h5v1.6h-5z"/></svg>
+                </span>
+                <span class="feature-name">文档翻译</span>
+            </button>
+            <button type="button" class="feature-item" data-feature="单词本">
+                <span class="feature-ic ic-green">
+                    <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M5 3h14v18H5zm3.5 5v8h1.7v-3.2h1.6V16h1.7v-8h-1.7v3.1h-1.6V8z"/></svg>
+                </span>
+                <span class="feature-name">单词本</span>
+            </button>
+            <button type="button" class="feature-item" data-feature="背单词">
+                <span class="feature-ic ic-violet">
+                    <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M6 4h10v16H6zm-2 1h2v14H4zm14 0h2v14h-2zM9 8h4v1.6H9zm0 3.5h4v1.6H9z"/></svg>
+                </span>
+                <span class="feature-name">背单词</span>
+            </button>
+            <button type="button" class="feature-item" data-feature="口语陪练">
+                <span class="feature-ic ic-amber">
+                    <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm-3 6a1.3 1.3 0 1 1 0 2.6A1.3 1.3 0 0 1 9 10zm6 0a1.3 1.3 0 1 1 0 2.6A1.3 1.3 0 0 1 15 10zm-3 6.5c-2 0-3.7-1.1-4.5-2.7l1.5-.8c.5 1 1.7 1.7 3 1.7s2.5-.7 3-1.7l1.5.8c-.8 1.6-2.5 2.7-4.5 2.7z"/></svg>
+                </span>
+                <span class="feature-name">口语陪练</span>
+            </button>
+            <button type="button" class="feature-item" data-feature="对话翻译">
+                <span class="feature-ic ic-teal">
+                    <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="4 5h16v11H9l-5 4z"/></svg>
+                </span>
+                <span class="feature-name">对话翻译</span>
+            </button>
+            <button type="button" class="feature-item" data-feature="学习专区">
+                <span class="feature-ic ic-blue badge-wrap">
+                    <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M5 3h14v18H5zm3 4v1.7h8V7zm0 3.6v1.7h8v-1.7zm0 3.6v1.7h5v-1.7z"/></svg>
+                    <span class="hot-badge">备考</span>
+                </span>
+                <span class="feature-name">学习专区</span>
+            </button>
+            <button type="button" class="feature-item" data-feature="壹句跟读">
+                <span class="feature-ic ic-mint">
+                    <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M7 2v2H5v17h14V4h-2V2h-2v2H9V2zm2 7h6v1.7H9zm0 3.6h6v1.7H9z"/></svg>
+                </span>
+                <span class="feature-name">壹句跟读</span>
+            </button>
+            <button type="button" class="feature-item" data-feature="全部功能">
+                <span class="feature-ic ic-purple">
+                    <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                </span>
+                <span class="feature-name">全部功能</span>
+            </button>
+        </div>
+
+        <!-- 历史 / 收藏（保留功能，首屏下方） -->
+        <div class="home-lists">
+            <div class="list-block">
+                <div class="list-head">
+                    <h2>最近查询</h2>
+                    <button type="button" class="list-action" id="clearHistory">清空</button>
+                </div>
                 <div class="chip-list" id="historyChips"></div>
             </div>
-        </div>
-
-        <!-- 我的收藏 -->
-        <div class="group">
-            <div class="group-head"><h2>我的收藏</h2></div>
-            <div class="card">
+            <div class="list-block">
+                <div class="list-head"><h2>我的收藏</h2></div>
                 <div class="chip-list" id="favoriteChips"></div>
-            </div>
-        </div>
-
-        <!-- 热门词 -->
-        <div class="group">
-            <div class="group-head"><h2>试试这些</h2></div>
-            <div class="card">
-                <div class="chip-list">
-                    <button class="chip hot" data-word="affect">affect</button>
-                    <button class="chip hot" data-word="effect">effect</button>
-                    <button class="chip hot" data-word="adapt">adapt</button>
-                    <button class="chip hot" data-word="look forward to">look forward to</button>
-                </div>
             </div>
         </div>
     </section>
@@ -83,7 +172,7 @@
         <p class="state-text">正在查词…</p>
     </section>
 
-    <!-- 查询结果 -->
+    <!-- ================= 查询结果 ================= -->
     <section class="result" id="resultView" hidden>
         <button class="back-btn" id="backBtn">
             <svg viewBox="0 0 24 24" width="22" height="22">
@@ -219,6 +308,29 @@
     </section>
 
 </main>
+
+<!-- 底部 Tab 栏（仅首页显示） -->
+<nav class="tab-bar" id="tabBar">
+    <button type="button" class="tab-item active" data-tab="首页">
+        <svg viewBox="0 0 24 24" width="23" height="23"><path fill="currentColor" d="M12 3l9 8h-2.5v9h-5v-6h-3v6h-5v-9H3z"/></svg>
+        <span>首页</span>
+    </button>
+    <button type="button" class="tab-item" data-tab="翻译">
+        <svg viewBox="0 0 24 24" width="23" height="23"><path fill="currentColor" d="M4 5h9v1.8H7.2c.7 1.4 1.7 2.5 3 3.3l-1 1.5c-1.1-.8-2-1.8-2.8-3v6.2H4zm10.5 3.2h1.7l2.3 6.3h-1.7l-.5-1.4h-2l-.5 1.4h-1.7zm.2 3.4l-.6 1.7h1.3z"/></svg>
+        <span>翻译</span>
+    </button>
+    <button type="button" class="tab-item" data-tab="同传">
+        <svg viewBox="0 0 24 24" width="23" height="23"><path fill="currentColor" d="M12 3a9 9 0 0 0-9 9v5h2v-5a7 7 0 0 1 14 0v5h2v-5a9 9 0 0 0-9-9zm-3 8a3 3 0 0 0 6 0h-2a1 1 0 1 1-2 0z"/></svg>
+        <span>同传</span>
+    </button>
+    <button type="button" class="tab-item vip" data-tab="会员">
+        <svg viewBox="0 0 24 24" width="23" height="23"><path fill="currentColor" d="M3 7l4 4 5-6 5 6 4-4v11H3zm5 7h8v1.6H8z"/></svg>
+        <span>会员</span>
+    </button>
+</nav>
+
+<!-- Toast 提示 -->
+<div class="toast" id="toast" hidden></div>
 
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
