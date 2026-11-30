@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>云词 — 英语单词查询</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2328B67C'/><text x='50' y='68' font-size='48' text-anchor='middle' fill='white'>A</text></svg>">
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<header class="top-bar">
+    <div class="top-inner">
+        <div class="brand">
+            <span class="brand-mark">A</span>
+            <span class="brand-name">云词</span>
+        </div>
+
+        <form class="search-form" id="searchForm">
+            <div class="search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20">
+                    <path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/>
+                </svg>
+                <input type="text" id="searchInput" autocomplete="off" spellcheck="false"
+                       placeholder="输入英文单词或短语，回车查询">
+                <button type="button" class="clear-input" id="clearInput" title="清空">✕</button>
+            </div>
+            <button type="submit" class="search-btn">查询</button>
+        </form>
+
+        <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+    </div>
+</header>
+
+<!-- 主体 -->
+<div class="layout">
+
+    <!-- 侧边栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="side-tabs">
+            <button class="side-tab active" data-tab="history">查询历史</button>
+            <button class="side-tab" data-tab="favorite">生词本</button>
+        </div>
+
+        <div class="side-panel active" id="panelHistory">
+            <div class="side-list" id="historyList"></div>
+            <button class="side-clear" id="clearHistory">清空历史</button>
+        </div>
+
+        <div class="side-panel" id="panelFavorite">
+            <div class="side-list" id="favoriteList"></div>
+        </div>
+    </aside>
+
+    <!-- 内容区 -->
+    <main class="content">
+
+        <!-- 欢迎页 -->
+        <div class="welcome" id="welcome">
+            <div class="welcome-mark">📖</div>
+            <h1>云词词典</h1>
+            <p>查单词、查短语，音标、发音、释义、例句一次搞定</p>
+            <div class="hot-words">
+                <span class="hot-label">试试这些词：</span>
+                <button class="hot-word" data-word="serendipity">serendipity</button>
+                <button class="hot-word" data-word="resilient">resilient</button>
+                <button class="hot-word" data-word="look forward to">look forward to</button>
+                <button class="hot-word" data-word="ubiquitous">ubiquitous</button>
+            </div>
+        </div>
+
+        <!-- 加载中 -->
+        <div class="loading" id="loading" hidden>
+            <div class="spinner"></div>
+            <p>正在查询…</p>
+        </div>
+
+        <!-- 查询结果 -->
+        <div class="result" id="result" hidden>
+
+            <!-- 单词头部 -->
+            <div class="word-head">
+                <div class="word-main">
+                    <h2 class="word-text" id="wordText"></h2>
+                    <button class="fav-btn" id="favBtn" title="加入生词本">
+                        <span class="fav-star">☆</span>
+                    </button>
+                </div>
+
+                <div class="phonetic-row" id="phoneticRow"></div>
+            </div>
+
+            <!-- 中文翻译 -->
+            <section class="block" id="translationBlock">
+                <h3 class="block-title"><span class="title-bar"></span>中文释义</h3>
+                <p class="translation-text" id="translationText"></p>
+            </section>
+
+            <!-- 英文释义 -->
+            <section class="block" id="meaningBlock">
+                <h3 class="block-title"><span class="title-bar"></span>英文释义</h3>
+                <div id="meaningList"></div>
+            </section>
+
+            <!-- 例句 -->
+            <section class="block" id="exampleBlock">
+                <h3 class="block-title"><span class="title-bar"></span>例句</h3>
+                <div id="exampleList"></div>
+            </section>
+
+        </div>
+
+        <!-- 错误提示 -->
+        <div class="error-box" id="errorBox" hidden>
+            <div class="error-icon">😕</div>
+            <p id="errorText">没有查到这个词，检查一下拼写试试</p>
+        </div>
+
+    </main>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
