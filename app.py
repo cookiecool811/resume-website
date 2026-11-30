@@ -15,6 +15,18 @@ app = Flask(__name__)
 API_KEY = os.environ.get("ZHIPUAI_API_KEY")
 
 
+@app.context_processor
+def inject_asset_version():
+    """静态资源版本号：取文件修改时间，文件更新则 URL 变化，自动破除浏览器缓存。"""
+    def asset_version(filename):
+        path = os.path.join(app.static_folder, filename)
+        try:
+            return str(int(os.path.getmtime(path)))
+        except OSError:
+            return "0"
+    return {"asset_version": asset_version}
+
+
 @app.route("/")
 def index():
     """单页应用入口"""

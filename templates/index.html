@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>云词 · 英语单词查询</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=asset_version('css/style.css')) }}">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23FF2D55'/><text x='50' y='70' font-size='52' text-anchor='middle' fill='white'>A</text></svg>">
 </head>
 <body>
@@ -332,6 +332,6 @@
 <!-- Toast 提示 -->
 <div class="toast" id="toast" hidden></div>
 
-<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js', v=asset_version('js/main.js')) }}"></script>
 </body>
 </html>
