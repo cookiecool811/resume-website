@@ -4,9 +4,10 @@
 """
 import os
 
-from flask import Flask, jsonify, render_template
+from flask import Flask, jsonify, render_template, request
 
 import extra_service
+import photo_service
 import word_db
 
 app = Flask(__name__)
@@ -72,6 +73,33 @@ def get_word_extra(word):
                 "memory_tips": [],
             },
         )
+
+
+@app.route("/api/suggest")
+def suggest():
+    """
+    搜索自动补全接口：按前缀从本地词库取候选词，全部本地、不依赖外网。
+    """
+    q = request.args.get("q", "").strip()
+    if not q:
+        return jsonify(ok=True, data=[])
+    return jsonify(ok=True, data=word_db.suggest_words(q))
+
+
+@app.route("/api/photo-translate", methods=["POST"])
+def photo_translate():
+    """
+    拍照翻译接口：接收前端 base64 图片，调用智谱视觉模型识别并翻译。
+    失败返回错误信息，由前端弹层提示重试，不影响其他功能。
+    """
+    payload = request.get_json(silent=True)
+    if not payload or not payload.get("image"):
+        return jsonify(ok=False, error="没有收到图片"), 400
+    try:
+        data = photo_service.translate_photo(payload["image"], api_key=API_KEY)
+        return jsonify(ok=True, data=data)
+    except Exception as exc:
+        return jsonify(ok=False, error=str(exc)), 502
 
 
 if __name__ == "__main__":

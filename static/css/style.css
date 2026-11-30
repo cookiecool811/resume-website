@@ -85,31 +85,8 @@ button {
 .home-top {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin: 6px 0 22px;
-}
-
-.round-menu {
-    width: 46px;
-    height: 46px;
-    border-radius: 50%;
-    background: #fff;
-    color: var(--ink);
-    box-shadow: var(--shadow-card);
-    display: flex;
-    align-items: center;
     justify-content: center;
-    transition: transform 0.18s ease;
-}
-
-.round-menu:active {
-    transform: scale(0.92);
-}
-
-.top-fake {
-    width: 46px;
-    height: 46px;
-    flex-shrink: 0;
+    margin: 6px 0 22px;
 }
 
 /* 经典 / AI 分段控件 */
@@ -151,6 +128,62 @@ button {
     border-radius: 14px;
     padding: 0 8px 0 15px;
     height: 52px;
+}
+
+/* 搜索框相对定位容器，承载自动补全下拉 */
+.search-wrap {
+    position: relative;
+}
+
+.suggest-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 150;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.14);
+    overflow: hidden;
+    padding: 4px 0;
+}
+
+.suggest-item {
+    width: 100%;
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    padding: 11px 15px;
+    text-align: left;
+}
+
+.suggest-item:active {
+    background: var(--gray-6);
+}
+
+.sug-word {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    flex-shrink: 0;
+}
+
+.sug-pos {
+    font-size: 13px;
+    color: var(--ink-3);
+    flex-shrink: 0;
+}
+
+.sug-brief {
+    font-size: 14px;
+    color: var(--ink-3);
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 #searchInput {
@@ -264,7 +297,7 @@ button {
 .card-actions {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
 }
 
 .card-actions-right {
@@ -305,8 +338,8 @@ button {
    ============================================================ */
 .feature-grid {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 18px 6px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px 10px;
     margin: 28px 0 6px;
 }
 
@@ -1056,4 +1089,128 @@ button {
 
 ::-webkit-scrollbar-track {
     background: transparent;
+}
+
+/* ============ 拍照翻译弹层（iOS 底部 sheet） ============ */
+.modal-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.modal-sheet {
+    width: 100%;
+    max-width: 720px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: var(--card);
+    border-radius: 20px 20px 0 0;
+    padding: 16px 18px calc(20px + env(safe-area-inset-bottom));
+    animation: sheet-up 0.25s ease;
+}
+
+@keyframes sheet-up {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+}
+
+.modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.modal-head h3 {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+.modal-close {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 50%;
+    background: var(--gray-6);
+    color: var(--ink-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-body {
+    display: flex;
+    flex-direction: column;
+}
+
+.photo-preview {
+    width: 100%;
+    max-height: 260px;
+    object-fit: contain;
+    border-radius: 14px;
+    background: var(--gray-6);
+    margin-bottom: 14px;
+}
+
+.photo-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 26px 0;
+}
+
+.photo-block {
+    margin-bottom: 14px;
+}
+
+.photo-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-3);
+    margin-bottom: 6px;
+}
+
+.photo-source {
+    font-size: 17px;
+    color: var(--ink);
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.photo-target {
+    font-size: 17px;
+    color: var(--blue);
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.photo-lookup {
+    margin-top: 4px;
+    width: 100%;
+}
+
+.photo-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 0;
+}
+
+@media (min-width: 768px) {
+    .modal-mask {
+        align-items: center;
+    }
+
+    .modal-sheet {
+        border-radius: 20px;
+        max-width: 480px;
+        padding: 20px 22px;
+    }
 }

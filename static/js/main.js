@@ -141,8 +141,16 @@ async function lookup(word) {
     addHistory(base.word);
     show("result");
 
-    // 3. 异步加载 GLM 拓展（不阻塞，失败不影响基础结果）
-    loadExtra(base.word);
+    // 3. 智能补充按模式分流：
+    //    经典模式只用本地词典，不调用智谱（隐藏整个智能补充区）；
+    //    AI 模式才异步加载 GLM 拓展，失败不影响基础结果。
+    const extraWrap = document.getElementById("extraWrap");
+    if (aiMode) {
+        extraWrap.hidden = false;
+        loadExtra(base.word);
+    } else {
+        extraWrap.hidden = true;
+    }
 }
 
 function showError(msg) {
@@ -502,18 +510,10 @@ clearInput.addEventListener("click", () => {
 });
 
 // 大卡片按钮
-document.getElementById("plusBtn").addEventListener("click", () => {
-    searchInput.value = "";
-    cardInput.value = "";
-    clearInput.classList.remove("show");
-    bigWord.hidden = true;
-    searchInput.focus();
-});
 document.getElementById("aiBtn").addEventListener("click", () => lookup(searchInput.value));
 document.getElementById("micBtn").addEventListener("click", toggleVoice);
-document.getElementById("cameraBtn").addEventListener("click", () => showToast("拍照功能即将上线"));
+document.getElementById("cameraBtn").addEventListener("click", openPhotoPicker);
 document.getElementById("langPick").addEventListener("click", () => showToast("当前仅支持 英 → 中 查词"));
-document.getElementById("menuBtn").addEventListener("click", () => showToast("菜单功能即将上线"));
 
 // 大号联想词点击
 bigWord.addEventListener("click", () => lookup(bigWord.textContent));
@@ -533,7 +533,9 @@ document.getElementById("featureGrid").addEventListener("click", e => {
     const item = e.target.closest(".feature-item");
     if (!item) return;
     const name = item.dataset.feature;
-    if (name === "单词本") {
+    if (name === "拍照翻译") {
+        openPhotoPicker();
+    } else if (name === "单词本") {
         if (favoriteWords.length) {
             lookup(favoriteWords[0]);
         } else {
@@ -580,3 +582,159 @@ document.querySelectorAll(".seg-item").forEach(s => {
     s.classList.toggle("active", (s.dataset.mode === "ai") === aiMode);
 });
 renderHomeChips();
+
+// ============================================================
+// 搜索自动补全（输入时实时从本地词库取相关单词，带词性与释义）
+// ============================================================
+const suggestBox = document.getElementById("suggestBox");
+let suggestTimer = null;
+let suggestSeq = 0;
+
+async function fetchSuggest(q) {
+    const seq = ++suggestSeq;
+    try {
+        const resp = await fetch("/api/suggest?q=" + encodeURIComponent(q));
+        const json = await resp.json();
+        // 序号校验：快速输入时丢弃过期响应，避免旧结果覆盖新结果
+        if (seq !== suggestSeq) return;
+        renderSuggest(json.ok ? json.data : []);
+    } catch (e) {
+        if (seq === suggestSeq) hideSuggest();
+    }
+}
+
+function renderSuggest(items) {
+    if (!items.length) {
+        hideSuggest();
+        return;
+    }
+    suggestBox.innerHTML = items.map(it =>
+        '<button type="button" class="suggest-item" data-word="' + it.word + '">' +
+        '<span class="sug-word">' + it.word + '</span>' +
+        (it.pos ? '<span class="sug-pos">' + it.pos + '</span>' : '') +
+        '<span class="sug-brief">' + it.brief + '</span>' +
+        '</button>'
+    ).join("");
+    suggestBox.hidden = false;
+}
+
+function hideSuggest() {
+    suggestBox.hidden = true;
+    suggestBox.innerHTML = "";
+}
+
+// 输入防抖：停顿 200ms 再请求，减少打字过程中的请求次数
+searchInput.addEventListener("input", () => {
+    clearTimeout(suggestTimer);
+    const q = searchInput.value.trim();
+    if (!q) { hideSuggest(); return; }
+    suggestTimer = setTimeout(() => fetchSuggest(q), 200);
+});
+
+// 点击候选词直接查询
+suggestBox.addEventListener("click", e => {
+    const item = e.target.closest(".suggest-item");
+    if (!item) return;
+    const word = item.dataset.word;
+    hideSuggest();
+    lookup(word);
+});
+
+// 失焦延迟隐藏（留出点击候选项的时间）；聚焦且有输入时重新拉取
+searchInput.addEventListener("blur", () => setTimeout(hideSuggest, 160));
+searchInput.addEventListener("focus", () => {
+    const q = searchInput.value.trim();
+    if (q) fetchSuggest(q);
+});
+
+// ============================================================
+// 拍照翻译（相机/相册选图 → 智谱视觉模型识别并翻译）
+// ============================================================
+const photoInput = document.getElementById("photoInput");
+const photoModal = document.getElementById("photoModal");
+const photoPreview = document.getElementById("photoPreview");
+const photoLoading = document.getElementById("photoLoading");
+const photoResult = document.getElementById("photoResult");
+const photoError = document.getElementById("photoError");
+const photoSource = document.getElementById("photoSource");
+const photoTarget = document.getElementById("photoTarget");
+const photoLookup = document.getElementById("photoLookup");
+const photoErrorText = document.getElementById("photoErrorText");
+let lastPhotoWord = "";
+
+function openPhotoPicker() {
+    photoInput.value = "";
+    photoInput.click();
+}
+
+photoInput.addEventListener("change", () => {
+    const file = photoInput.files && photoInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => submitPhoto(reader.result);
+    reader.readAsDataURL(file);
+});
+
+function resetPhotoViews() {
+    photoLoading.hidden = true;
+    photoResult.hidden = true;
+    photoError.hidden = true;
+}
+
+function submitPhoto(dataUri) {
+    photoPreview.src = dataUri;
+    resetPhotoViews();
+    photoLoading.hidden = false;
+    photoModal.hidden = false;
+
+    fetch("/api/photo-translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image: dataUri }),
+    })
+        .then(resp => resp.json().then(json => ({ ok: resp.ok, json })))
+        .then(({ ok, json }) => {
+            if (!ok || !json.ok) {
+                showPhotoError(json.error || "识别失败，请重试");
+                return;
+            }
+            renderPhoto(json.data);
+        })
+        .catch(() => showPhotoError("网络出了点问题，请重试"));
+}
+
+function renderPhoto(d) {
+    resetPhotoViews();
+    if (!d.source_text) {
+        showPhotoError("没有在图片里识别到文字");
+        return;
+    }
+    photoSource.textContent = d.source_text;
+    photoTarget.textContent = d.target_text || "（暂无翻译）";
+    lastPhotoWord = d.is_word ? d.source_text.trim() : "";
+    // 识别出英文单词/短语时，提供跳转到本地完整词典的入口
+    photoLookup.hidden = !(lastPhotoWord && d.language === "en");
+    photoResult.hidden = false;
+}
+
+function showPhotoError(msg) {
+    resetPhotoViews();
+    photoErrorText.textContent = msg;
+    photoError.hidden = false;
+}
+
+document.getElementById("photoClose").addEventListener("click", () => {
+    photoModal.hidden = true;
+});
+document.getElementById("photoRetry").addEventListener("click", () => {
+    if (photoPreview.src) submitPhoto(photoPreview.src);
+});
+photoLookup.addEventListener("click", () => {
+    if (!lastPhotoWord) return;
+    photoModal.hidden = true;
+    lookup(lastPhotoWord);
+});
+// 点击遮罩空白处关闭，点击弹层内部不关闭
+photoModal.addEventListener("click", e => {
+    if (e.target === photoModal) photoModal.hidden = true;
+});

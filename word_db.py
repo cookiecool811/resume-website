@@ -132,3 +132,46 @@ def lookup_word(word):
     }
     conn.close()
     return data
+
+
+def suggest_words(prefix, limit=8):
+    """
+    搜索自动补全：按前缀匹配本地词库，返回候选词列表。
+    优先返回词频高的常用词（frq 数值越小越常见，无词频数据的排后）。
+    每项含单词 word、词性 pos、简短中文释义 brief。
+    """
+    prefix = prefix.strip().lower()
+    if not prefix:
+        return []
+
+    # 转义 LIKE 通配符，避免用户输入 %、_ 时匹配异常
+    escaped = prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    pattern = escaped + "%"
+
+    conn = _connect()
+    cur = conn.cursor()
+    cur.execute(
+        """
+        SELECT word, translation, frq FROM stardict
+        WHERE LOWER(word) LIKE ? ESCAPE '\\'
+        ORDER BY (frq IS NULL OR frq = 0), frq, word
+        LIMIT ?
+        """,
+        (pattern, limit),
+    )
+    rows = cur.fetchall()
+    conn.close()
+
+    result = []
+    for row in rows:
+        entries = _parse_entries(row["translation"])
+        first = entries[0] if entries else {"pos": "", "text": ""}
+        brief = first["text"]
+        if len(brief) > 26:
+            brief = brief[:26] + "…"
+        result.append({
+            "word": row["word"],
+            "pos": first["pos"],
+            "brief": brief,
+        })
+    return result
