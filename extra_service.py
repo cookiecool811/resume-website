@@ -9,8 +9,9 @@ import urllib.request
 
 DEFAULT_KEY = "269a053f69794167a242fea6acd781a8.x388G5kWChMyPjxh"
 API_URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
-# 使用速度最快的 flashx 模型，拓展内容生成约 10 秒
-MODEL = "glm-5.3-flashx"
+# 模型按优先级排列：主模型被限流（429）时自动切换到下一个，避免单一模型高峰期不可用。
+# 均为非推理 flash 模型，直接输出 JSON；不使用 air 推理模型（其 token 会耗在内部思考、正文为空）
+MODELS = ["glm-5.3-flashx", "glm-4-flashx", "glm-4.5-flash"]
 # 输出 token 上限，保证完整 JSON 不被截断
 MAX_TOKENS = 2200
 
@@ -19,8 +20,8 @@ CACHE_TTL = 1800
 _cache = {}
 
 # 拓展请求超时（秒）。拓展为异步加载、不阻塞基础结果，给予较宽超时；
-# 若超时则降级显示“暂无拓展信息”，不影响基础查词
-REQUEST_TIMEOUT = 30
+# flashx 完整生成约 30 秒，留余量设为 45；若仍超时则降级显示“暂无拓展信息”，不影响基础查词
+REQUEST_TIMEOUT = 45
 # 弱网下遇到连接抖动、响应截断时的最大尝试次数（首次 + 1 次重试）
 MAX_ATTEMPTS = 2
 
@@ -78,10 +79,10 @@ def _normalize(data, word):
     return data
 
 
-def _request_once(word, api_key):
+def _request_once(word, api_key, model):
     """发起一次 GLM 请求并解析结果，任何异常向上抛出"""
     payload = json.dumps({
-        "model": MODEL,
+        "model": model,
         "messages": [{"role": "user", "content": _build_prompt(word)}],
         "temperature": 0.2,
         "max_tokens": MAX_TOKENS,
@@ -105,8 +106,9 @@ def lookup_extra(word, api_key=None):
     """
     查询拓展内容，返回规范化 dict。
     - 命中缓存直接返回；
-    - 网络抖动、超时、响应截断、JSON 不完整时自动重试一次，提高弱网成功率；
-    - 重试仍失败则抛出异常，由路由层捕获并降级，不影响基础查词。
+    - 按 MODELS 顺序尝试：主模型限流（429）时立即切换到下一个模型，不在限流模型上重试；
+    - 同一模型遇到网络抖动、超时、响应截断、JSON 不完整时自动重试一次，提高弱网成功率；
+    - 所有模型均失败则抛出异常，由路由层捕获并降级，不影响基础查词。
     """
     word = word.strip()
     key = word.lower()
@@ -118,23 +120,31 @@ def lookup_extra(word, api_key=None):
     api_key = api_key or DEFAULT_KEY
     last_exc = None
 
-    for attempt in range(MAX_ATTEMPTS):
-        try:
-            data = _request_once(word, api_key)
-            _cache[key] = (time.time() + CACHE_TTL, data)
-            return data
-        except urllib.error.HTTPError as exc:
-            # HTTPError 是 URLError 子类，需先处理；4xx 多为鉴权/参数错误，重试无意义
-            if 400 <= exc.code < 500:
-                raise RuntimeError(f"拓展接口错误 {exc.code}") from exc
-            last_exc = RuntimeError(f"拓展接口错误 {exc.code}")
-        except (urllib.error.URLError, TimeoutError, ConnectionError,
-                json.JSONDecodeError, KeyError, ValueError) as exc:
-            # 连接失败、超时、连接重置、响应截断、JSON 不完整等：可重试
-            last_exc = RuntimeError("拓展接口连接失败或超时")
+    for model in MODELS:
+        for attempt in range(MAX_ATTEMPTS):
+            try:
+                data = _request_once(word, api_key, model)
+                # 记录实际命中的模型，便于排查限流与回退
+                data["model"] = model
+                _cache[key] = (time.time() + CACHE_TTL, data)
+                return data
+            except urllib.error.HTTPError as exc:
+                # HTTPError 是 URLError 子类，需先处理
+                if exc.code == 429:
+                    # 限流：当前模型不可用，跳出内层循环切换到下一个模型
+                    last_exc = RuntimeError(f"模型 {model} 限流 {exc.code}")
+                    break
+                # 其余 4xx 多为鉴权/参数错误，换模型也无意义，直接抛出
+                if 400 <= exc.code < 500:
+                    raise RuntimeError(f"拓展接口错误 {exc.code}") from exc
+                last_exc = RuntimeError(f"拓展接口错误 {exc.code}")
+            except (urllib.error.URLError, TimeoutError, ConnectionError,
+                    json.JSONDecodeError, KeyError, ValueError):
+                # 连接失败、超时、连接重置、响应截断、JSON 不完整等：同模型可重试
+                last_exc = RuntimeError("拓展接口连接失败或超时")
 
-        # 还有剩余尝试次数时，短暂退避后重试
-        if attempt < MAX_ATTEMPTS - 1:
-            time.sleep(1.0)
+            # 同模型还有剩余尝试次数时，短暂退避后重试
+            if attempt < MAX_ATTEMPTS - 1:
+                time.sleep(1.0)
 
     raise last_exc if last_exc else RuntimeError("拓展查询失败")
